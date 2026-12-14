@@ -48,10 +48,6 @@ function doPost(e) {
       // Apps Script can't read the X-Line-Signature header, so allow-list the owner instead.
       // First setup: with no owner yet, log the sender's ID so you can copy it into LINE_OWNER_USER_ID.
       if (!owner) console.log('LINE user ID (put this in LINE_OWNER_USER_ID):', event.source?.userId);
-      if (!owner || event.source?.userId !== owner) {
-        // Remembered so the settings page can offer "lock to this account".
-        if (event.source?.userId) PropertiesService.getScriptProperties().setProperty('LAST_SENDER_ID', event.source.userId);
-      }
       if (owner && event.source?.userId !== owner) {
         console.warn('Ignored event from unknown user:', event.source?.userId);
         return;
@@ -90,10 +86,6 @@ function handleEvent(event) {
     if (RECENT_FILES_RE.test(text)) return respond_(event, [recentFilesMessage_()]); // "my files": newest files, no AI
 
     if (/^(my\s+)?reminders?$/i.test(text)) return showReminders_(event); // list without AI (Actions.gs)
-    // The settings page link, only once the bot is locked to its owner (Settings.gs).
-    if (/^(settings|setup|ตั้งค่า)$/i.test(text) && PropertiesService.getScriptProperties().getProperty('LINE_OWNER_USER_ID')) {
-      return replySettingsLink_(event);
-    }
 
     const add = text.match(ADD_PATTERN);
     if (add) return handleQuickAdd_(event, add[2]);

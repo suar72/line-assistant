@@ -22,10 +22,12 @@ function placeOf_(ev) {
   for (const key of Object.keys(PLACES)) {
     if (PLACES[key].match && PLACES[key].match.test(text)) return Object.assign({ key }, PLACES[key]);
   }
-  if (ev.location) return { key: 'custom:' + ev.location, name: ev.location, at: ev.location, custom: true };
   const usual = PLACE_FOR_CALENDAR[ev.calendar];
-  if (usual && PLACES[usual]) return Object.assign({ key: usual }, PLACES[usual]);
-  return null;
+  const usualPlace = usual && PLACES[usual] ? Object.assign({ key: usual }, PLACES[usual]) : null;
+  // Calendars in CALENDAR_PLACE_WINS ignore the event's own location (e.g. a room number, not an address).
+  if (usualPlace && CALENDAR_PLACE_WINS.includes(ev.calendar)) return usualPlace;
+  if (ev.location) return { key: 'custom:' + ev.location, name: ev.location, at: ev.location, custom: true };
+  return usualPlace;
 }
 
 function estimateMinutes_(fromKey, toKey, when) {

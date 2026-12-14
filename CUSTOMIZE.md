@@ -40,6 +40,7 @@ Leave times on the cards and travel answers come from Google Maps (live traffic,
 |---|---|
 | `PLACES` | Places you go often. `name` is shown on cards. `at` is what Maps looks up: coordinates `'13.75,100.50'` (most reliable) or a full place name. `match` finds the place in an event's title or location. Optional `words` finds it in a question (*"มหาลัย"* → your university). **Keep a place called `home`.** Put specific places before general ones — the first match wins. |
 | `PLACE_FOR_CALENDAR` | Where a calendar's events usually happen, when the event has no location. `'Work': 'office'` |
+| `CALENDAR_PLACE_WINS` | Calendars where that usual place beats the event's location text — handy when the location field holds a room number |
 | `TRAVEL_SKIP_CALENDARS` | Calendars that never need a trip (birthdays, a partner's calendar) |
 | `PLACE_KINDS` | Extra "same kind of place" words for travel questions: `/pool|swim|สระว่ายน้ำ/i` lets *"how long to the pool?"* find an event at "Sports Club" |
 | `TRAVEL_ESTIMATES` | Your own minutes between places, `'home-office': 30`. One direction is enough. Rush hour (weekdays 7:00–9:30, 16:30–19:30) adds `TRAVEL.rushExtraMin` (in `Travel.gs`). |

@@ -101,6 +101,10 @@ const PLACE_FOR_CALENDAR = {
   'Work': 'office',
 };
 
+// Calendars where that usual place wins over the event's own location text
+// (useful when the location field holds a room number rather than an address).
+const CALENDAR_PLACE_WINS = [];
+
 // Calendars whose events never need a trip (e.g. a shared partner calendar, birthdays).
 const TRAVEL_SKIP_CALENDARS = [];
 

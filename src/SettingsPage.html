@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Thai:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #F3F0E8;
+    --sheet: #FFFEFB;
+    --ink: #1D1C19;
+    --ink-2: #57544C;
+    --ink-3: #8C887E;
+    --rule: #E5E0D4;
+    --rule-2: #D3CDBF;
+    --accent: #2F5BEA;
+    --accent-ink: #1F43BE;
+    --accent-wash: #E9EEFD;
+    --ok: #2B7A4F;
+    --ok-wash: #E6F2EA;
+    --warn: #B7791F;
+    --bad: #B3392F;
+    --bad-wash: #F9E9E6;
+    --serif: var(--sans);
+    --sans: "IBM Plex Sans", "IBM Plex Sans Thai", system-ui, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, monospace;
+    --r: 12px;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.55 var(--sans); -webkit-font-smoothing: antialiased; }
+  a { color: var(--accent-ink); text-underline-offset: 2px; }
+  button, input, textarea, select { font: inherit; color: inherit; }
+  ::selection { background: #D9E2FC; }
+
+  /* ---------- frame ---------- */
+  .top { position: sticky; top: 0; z-index: 10; background: rgba(243, 240, 232, .92); backdrop-filter: saturate(1.2) blur(8px); border-bottom: 1px solid var(--rule); }
+  .top .in { max-width: 1180px; margin: 0 auto; padding: 14px 32px; display: flex; align-items: center; gap: 28px; }
+  .mark { display: flex; align-items: center; gap: 10px; font-weight: 600; white-space: nowrap; }
+  .mark i { width: 26px; height: 26px; border-radius: 8px; background: var(--ink); display: grid; place-items: center; }
+  .mark i svg { width: 15px; height: 15px; }
+  .mark span { color: var(--ink-3); font-weight: 400; }
+  .tabs { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+  .tabs a { padding: 6px 11px; border-radius: 7px; color: var(--ink-2); text-decoration: none; font-size: 14px; white-space: nowrap; }
+  .tabs a:hover { color: var(--ink); background: rgba(0,0,0,.04); }
+  .tabs a.on { color: var(--ink); background: var(--sheet); box-shadow: 0 0 0 1px var(--rule); }
+  .top .meta { margin-left: auto; font-size: 13px; color: var(--ink-3); white-space: nowrap; }
+
+  .grid { max-width: 1180px; margin: 0 auto; padding: 40px 32px 160px; display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 48px; align-items: start; }
+  aside { position: sticky; top: 88px; }
+
+  /* ---------- sections ---------- */
+  section { scroll-margin-top: 84px; margin-bottom: 64px; }
+  .eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--ink-3); margin: 0 0 6px; }
+  h2 { font: 600 28px/1.2 var(--sans); letter-spacing: -0.02em; margin: 0 0 8px; }
+  .lede { color: var(--ink-2); margin: 0 0 22px; max-width: 58ch; }
+  .sheet { background: var(--sheet); border: 1px solid var(--rule); border-radius: var(--r); }
+  .sheet + .sheet { margin-top: 14px; }
+  .sheet-h { padding: 14px 22px; border-bottom: 1px solid var(--rule); display: flex; align-items: baseline; gap: 12px; }
+  .sheet-h b { font-weight: 600; font-size: 14.5px; }
+  .sheet-h small { color: var(--ink-3); font-size: 13px; }
+
+  .field { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 6px 28px; padding: 16px 22px; border-top: 1px solid var(--rule); }
+  .field:first-child { border-top: 0; }
+  .field > label { font-weight: 500; font-size: 14px; padding-top: 8px; }
+  .hint { color: var(--ink-3); font-size: 13px; margin-top: 6px; line-height: 1.5; }
+  .hint code, .mono { font-family: var(--mono); font-size: 12.5px; }
+  input[type=text], input[type=password], input[type=number], input[type=url], textarea, select {
+    width: 100%; padding: 8px 11px; background: #fff; border: 1px solid var(--rule-2); border-radius: 8px; outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  input::placeholder, textarea::placeholder { color: #ABA699; }
+  textarea { resize: vertical; min-height: 88px; line-height: 1.55; }
+  input:hover, textarea:hover, select:hover { border-color: #C4BDAD; }
+  input:focus, textarea:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-wash); }
+  input.mono { font-family: var(--mono); font-size: 13px; }
+  select { appearance: none; padding-right: 30px; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5l3 3 3-3' fill='none' stroke='%238C887E' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E") right 10px center/12px no-repeat; }
+  input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--accent); margin: 0; cursor: pointer; }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--rule-2); background: #fff; cursor: pointer; font-size: 14px; font-weight: 500; white-space: nowrap; transition: border-color .15s, background .15s; }
+  .btn:hover { border-color: var(--ink-3); }
+  .btn:active { transform: translateY(.5px); }
+  .btn:disabled { opacity: .55; cursor: default; }
+  .btn.dark { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .btn.dark:hover { background: #000; }
+  .btn.ghost { border-color: transparent; background: none; color: var(--ink-2); padding: 0 10px; }
+  .btn.ghost:hover { background: rgba(0,0,0,.045); color: var(--ink); }
+  .btn.red { color: var(--bad); }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .row > input { flex: 1; min-width: 180px; }
+  .result { font-size: 13.5px; margin-top: 10px; display: flex; gap: 8px; align-items: baseline; }
+  .result::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ink-3); flex: none; transform: translateY(-1px); }
+  .result.ok { color: var(--ok); } .result.ok::before { background: var(--ok); }
+  .result.bad { color: var(--bad); } .result.bad::before { background: var(--bad); }
+  .result:empty { display: none; }
+
+  /* ---------- setup ---------- */
+  .progress { display: flex; align-items: center; gap: 14px; margin: -4px 0 22px; }
+  .progress .bar { flex: 1; max-width: 260px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+  .progress .bar i { height: 4px; border-radius: 2px; background: var(--rule-2); }
+  .progress .bar i.on { background: var(--ok); }
+  .progress span { font-size: 13px; color: var(--ink-2); }
+  .step { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 0 16px; padding: 20px 22px; border-top: 1px solid var(--rule); }
+  .step:first-child { border-top: 0; }
+  .num { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--rule-2); display: grid; place-items: center; font: 500 13px var(--mono); color: var(--ink-2); background: #fff; }
+  .step.done .num { background: var(--ok); border-color: var(--ok); color: transparent; position: relative; }
+  .step.done .num::after { content: ""; position: absolute; width: 9px; height: 5px; border: solid #fff; border-width: 0 0 2px 2px; transform: rotate(-45deg) translate(1px, -1px); }
+  .step h4 { margin: 3px 0 2px; font-size: 15px; font-weight: 600; }
+  .step p { margin: 0 0 12px; color: var(--ink-2); font-size: 14px; max-width: 60ch; }
+
+  /* ---------- calendars ---------- */
+  .cal { border-top: 1px solid var(--rule); }
+  .cal:first-child { border-top: 0; }
+  .cal summary { list-style: none; display: grid; grid-template-columns: 18px 22px minmax(0, 220px) minmax(0, 1fr) 16px; gap: 14px; align-items: center; padding: 12px 22px; cursor: pointer; transition: background .12s; }
+  .cal summary:hover { background: #FBF9F4; }
+  .cal summary::-webkit-details-marker { display: none; }
+  .cal summary .src { color: var(--ink-3); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cal summary input[type=text] { border-color: transparent; background: transparent; padding-left: 6px; margin-left: -6px; font-weight: 500; }
+  .cal summary input[type=text]:hover { border-color: var(--rule-2); background: #fff; }
+  .cal summary input[type=text]:focus { background: #fff; }
+  .chev { width: 7px; height: 7px; border-right: 1.5px solid var(--ink-3); border-bottom: 1.5px solid var(--ink-3); transform: rotate(-45deg); transition: transform .18s; }
+  .cal[open] .chev { transform: rotate(45deg); }
+  .cal.off summary .swatch, .cal.off summary input[type=text] { opacity: .4; }
+  .swatch { position: relative; width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); overflow: hidden; cursor: pointer; }
+  .swatch input { position: absolute; inset: -8px; width: 40px; height: 40px; opacity: 0; cursor: pointer; }
+  .cal .body { padding: 2px 22px 20px 76px; display: grid; gap: 14px; }
+  .cal .body label.l { display: block; font-size: 12.5px; font-weight: 500; color: var(--ink-2); margin-bottom: 5px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .checks { display: flex; flex-wrap: wrap; gap: 10px 22px; font-size: 14px; }
+  .checks label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+  .tag { font-size: 11px; font-weight: 500; padding: 1px 7px; border-radius: 99px; background: var(--bad-wash); color: var(--bad); margin-left: 8px; }
+
+  /* ---------- places ---------- */
+  .place { display: grid; grid-template-columns: 28px minmax(0, 170px) minmax(0, 1fr) auto; gap: 10px 12px; align-items: start; padding: 16px 22px; border-top: 1px solid var(--rule); }
+  .place:first-child { border-top: 0; }
+  .pin { width: 26px; height: 26px; border-radius: 50% 50% 50% 4px; transform: rotate(-45deg); background: var(--ink); display: grid; place-items: center; margin-top: 5px; }
+  .pin b { transform: rotate(45deg); color: #fff; font: 600 11.5px var(--mono); }
+  .place.home .pin { background: var(--accent); }
+  .place .more { grid-column: 2 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+  .place .more label { font-size: 12px; color: var(--ink-3); display: block; margin-bottom: 4px; }
+  .place .note { font-size: 12px; color: var(--ink-3); margin-top: 5px; }
+  .addrow { padding: 12px 22px; border-top: 1px dashed var(--rule-2); }
+
+  /* road-atlas mileage chart */
+  .atlas { padding: 20px 22px 24px; overflow-x: auto; }
+  .atlas table { border-collapse: separate; border-spacing: 0; font-size: 13px; }
+  .atlas th { font-weight: 500; color: var(--ink-2); text-align: right; padding: 0 12px 0 0; white-space: nowrap; max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
+  .atlas td { width: 58px; height: 40px; padding: 0; border-left: 1px solid var(--rule); border-bottom: 1px solid var(--rule); background: #FDFCF8; }
+  .atlas tr:first-child td { border-top: 1px solid var(--rule); }
+  .atlas td:last-child { border-right: 1px solid var(--rule); }
+  .atlas td.x { background: none; border: 0; }
+  .atlas tr:first-child td.x { border-top: 0; }
+  .atlas td input { width: 100%; height: 100%; border: 0; border-radius: 0; background: transparent; text-align: center; font: 500 14px var(--mono); padding: 0; -moz-appearance: textfield; }
+  .atlas td input::-webkit-outer-spin-button, .atlas td input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .atlas td input:focus { box-shadow: inset 0 0 0 2px var(--accent); background: #fff; }
+  .atlas td input::placeholder { color: #CFC9BB; }
+  .atlas .foot th { text-align: left; padding: 8px 0 0; vertical-align: top; height: 92px; }
+  .atlas .foot th span { display: inline-block; writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; max-height: 90px; overflow: hidden; text-overflow: ellipsis; }
+  .atlas .unit { font-size: 12px; color: var(--ink-3); margin-top: 2px; }
+
+  /* ---------- preview (aside) ---------- */
+  .pv-label { font-size: 12px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--ink-3); margin: 0 0 10px; display: flex; justify-content: space-between; }
+  .phone { background: #8FA6C2; border-radius: 22px; padding: 14px 12px; box-shadow: 0 1px 0 rgba(255,255,255,.5) inset, 0 20px 40px -24px rgba(30, 40, 60, .45); }
+  .bubble { background: #fff; border-radius: 14px; overflow: hidden; font-size: 12.5px; }
+  .bubble .hd { padding: 12px 14px 10px; border-bottom: 1px solid #EEF0F3; }
+  .bubble .hd .d { font-weight: 600; font-size: 14px; }
+  .bubble .hd .w { color: #6B7280; font-size: 12px; margin-top: 1px; }
+  .ev { display: grid; grid-template-columns: 38px 3px minmax(0, 1fr); gap: 0 10px; padding: 9px 14px; }
+  .ev + .ev { border-top: 1px solid #F3F4F6; }
+  .ev .t { color: #374151; font-variant-numeric: tabular-nums; font-weight: 500; }
+  .ev .bar { border-radius: 2px; }
+  .ev .n { font-weight: 600; color: #111827; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ev .c { color: #6B7280; font-size: 11.5px; }
+  .ev .lv { margin-top: 3px; color: #2F5BEA; font-size: 11.5px; font-weight: 500; }
+  .bubble .sg { padding: 10px 14px 12px; background: #F8FAFC; color: #374151; font-size: 12px; border-top: 1px solid #EEF0F3; }
+  .bubble .sg b { display: block; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: #6B7280; margin-bottom: 3px; }
+  .pv-note { font-size: 12.5px; color: var(--ink-3); margin-top: 12px; line-height: 1.5; }
+  .side-links { margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--rule); font-size: 13px; color: var(--ink-3); display: grid; gap: 8px; }
+  .side-links button { background: none; border: 0; padding: 0; color: var(--ink-2); text-decoration: underline; text-decoration-color: var(--rule-2); text-underline-offset: 3px; cursor: pointer; font-size: 13px; text-align: left; }
+  .side-links button:hover { color: var(--ink); text-decoration-color: currentColor; }
+
+  /* ---------- save bar ---------- */
+  .savebar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; justify-content: center; pointer-events: none; padding: 0 16px 22px; transform: translateY(120%); transition: transform .28s cubic-bezier(.2, .9, .25, 1); }
+  .savebar.show { transform: none; }
+  .savebar .in { pointer-events: auto; display: flex; align-items: center; gap: 10px; background: var(--ink); color: #fff; padding: 8px 8px 8px 18px; border-radius: 12px; box-shadow: 0 12px 32px -8px rgba(0,0,0,.35); max-width: 560px; width: 100%; }
+  .savebar .msg { flex: 1; font-size: 14px; }
+  .savebar .msg.bad { color: #FFB4AB; }
+  .savebar .btn { height: 34px; background: transparent; color: #D9D6CE; border-color: #45433E; }
+  .savebar .btn:hover { color: #fff; border-color: #6A675F; }
+  .savebar .btn.go { background: #fff; color: var(--ink); border-color: #fff; }
+
+  .loading { max-width: 1180px; margin: 0 auto; padding: 120px 32px; color: var(--ink-3); }
+  .msgpage { max-width: 520px; margin: 18vh auto; padding: 0 24px; }
+
+  @media (max-width: 1020px) {
+    .grid { grid-template-columns: minmax(0, 1fr); }
+    aside { position: static; order: -1; display: none; }
+  }
+  @media (max-width: 720px) {
+    .top .in { padding: 10px 16px; gap: 14px; }
+    .top .meta, .mark span { display: none; }
+    .grid { padding: 28px 14px 150px; }
+    h2 { font-size: 25px; }
+    .field { grid-template-columns: 1fr; gap: 6px; padding: 14px 16px; }
+    .field > label { padding-top: 0; }
+    .step, .cal summary, .place, .sheet-h, .atlas, .addrow { padding-left: 16px; padding-right: 16px; }
+    .cal summary { grid-template-columns: 18px 22px minmax(0, 1fr) 16px; }
+    .cal summary .src { display: none; }
+    .cal .body { padding-left: 16px; }
+    .two, .place .more { grid-template-columns: 1fr; }
+    .place { grid-template-columns: 28px minmax(0, 1fr); }
+    .place > div:nth-child(3), .place .more { grid-column: 1 / -1; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+<div id="app"><div class="loading">Loading settings…</div></div>
+
+<div class="savebar" id="savebar">
+  <div class="in">
+    <span class="msg" id="savemsg">Unsaved changes</span>
+    <button class="btn" id="discard">Discard</button>
+    <button class="btn go" id="save">Save changes</button>
+  </div>
+</div>
+
+<script>
+const KEY = '<?= key ?>';
+let S = null;
+let dirty = false;
+
+function call(fn, ...args) {
+  return new Promise((resolve, reject) => {
+    google.script.run.withSuccessHandler(resolve).withFailureHandler(e => reject(e && e.message ? e.message : String(e)))[fn](KEY, ...args);
+  });
+}
+
+const $ = (sel, el = document) => el.querySelector(sel);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const LETTERS = 'HABCDEFGIJKLMNOPQRSTUVWXYZ';
+function markDirty() {
+  dirty = true;
+  $('#savebar').classList.add('show');
+  $('#savemsg').className = 'msg';
+  $('#savemsg').textContent = 'Unsaved changes';
+  drawPreview();
+}
+function slug(name, taken) {
+  const base = String(name).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '').slice(0, 16) || 'place';
+  let k = base, i = 2; while (taken.includes(k)) k = base + i++;
+  return k;
+}
+async function act(btn, action, arg, out) {
+  const label = btn.textContent; btn.disabled = true; btn.textContent = 'Working…';
+  try {
+    const r = await call('settingsAction', action, arg);
+    if (out) { out.className = 'result ' + (r.ok ? 'ok' : 'bad'); out.textContent = r.text; }
+    return r;
+  } catch (e) {
+    if (out) { out.className = 'result bad'; out.textContent = e; }
+  } finally { btn.disabled = false; btn.textContent = label; }
+}
+function placeLetter(i) { return S.places[i].key === 'home' ? 'H' : LETTERS[1 + S.places.filter((p, j) => j < i && p.key !== 'home').length] || '•'; }
+
+// ---------- page ----------
+function render() {
+  const st = S.status;
+  const done = [st.line, st.ai, st.webhook, st.owner, st.triggers && st.budget].filter(Boolean).length;
+  $('#app').innerHTML = `
+  <header class="top"><div class="in">
+    <div class="mark"><i><svg viewBox="0 0 16 16"><path d="M3 4.5h10M3 8h7M3 11.5h4" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg></i>${esc(S.botName)} <span>Settings</span></div>
+    <nav class="tabs">
+      <a href="#setup">Setup</a><a href="#you">About you</a><a href="#calendars">Calendars</a><a href="#places">Places</a><a href="#money">Money</a><a href="#bot">AI and timing</a>
+    </nav>
+    <div class="meta">${esc(S.timeZone)}</div>
+  </div></header>
+  <div class="grid">
+    <main>
+      ${setupHTML(done)}${youHTML()}${calendarsHTML()}${placesHTML()}${moneyHTML()}${botHTML()}
+    </main>
+    <aside>
+      <div class="pv-label"><span>Today's card</span><span style="letter-spacing:0;text-transform:none;font-weight:400">preview</span></div>
+      <div class="phone"><div class="bubble" id="preview"></div></div>
+      <p class="pv-note">Made-up events, drawn with your calendar names, colours and places. It changes as you edit.</p>
+      <div class="side-links">
+        ${S.overridden ? `<div>${S.overridden} settings saved here are used instead of Config.gs.</div><button id="reset">Go back to Config.gs</button>` : '<div>Nothing saved here yet; the bot is using Config.gs.</div>'}
+        <button id="newkey">Make a new private link</button>
+      </div>
+    </aside>
+  </div>`;
+  wire();
+  drawPreview();
+}
+
+function setupHTML(done) {
+  const st = S.status;
+  const step = (n, ok, title, text, body) => `<div class="step ${ok ? 'done' : ''}"><div class="num">${n}</div><div><h4>${title}</h4><p>${text}</p>${body}</div></div>`;
+  return `<section id="setup">
+    <p class="eyebrow">Start here</p>
+    <h2>Setup</h2>
+    <p class="lede">${done === 5 ? 'Everything is connected. The buttons stay here for when you need to check something.' : 'Five steps, in order. Each one checks itself, so you can leave and come back.'}</p>
+    <div class="progress"><div class="bar">${[0, 1, 2, 3, 4].map(i => `<i class="${i < done ? 'on' : ''}"></i>`).join('')}</div><span>${done} of 5 done</span></div>
+    <div class="sheet">
+      ${step(1, st.line, 'Connect LINE', `In the <a href="https://developers.line.biz/console/" target="_blank" rel="noopener">LINE Developers Console</a>, open your Messaging API channel and issue a <b>long-lived channel access token</b>.`,
+        `<div class="row"><input type="password" class="mono" id="sec-LINE_ACCESS_TOKEN" autocomplete="off" placeholder="${esc(S.secrets.LINE_ACCESS_TOKEN ? S.secrets.LINE_ACCESS_TOKEN + ' saved · paste to replace' : 'Channel access token')}"><button class="btn" data-act="testLine">Test</button></div><div class="result" data-out="testLine"></div>`)}
+      ${step(2, st.ai, 'Connect the AI', 'Pick who answers your questions and paste that provider\'s API key. They bill you directly — usually a few dollars a month.',
+        `<div class="row"><select id="pl-AI_PROVIDER" style="width:210px;flex:none">${[['openai', 'OpenAI'], ['claude', 'Anthropic (Claude)'], ['gemini', 'Google (Gemini)']].map(([v, l]) => `<option value="${v}" ${(S.plain.AI_PROVIDER || 'openai') === v ? 'selected' : ''}>${l}</option>`).join('')}</select><input type="password" class="mono" id="ai-key" autocomplete="off"><button class="btn" data-act="testAi">Test</button></div>
+        <div class="result" data-out="testAi"></div>`)}
+      ${step(3, st.webhook, 'Point LINE at the bot', `In Apps Script choose <b>Deploy → New deployment → Web app</b>, run as <b>Me</b>, open to <b>Anyone</b>. Paste the address ending in <span class="mono">/exec</span>; this saves it in LINE and sends a test.`,
+        `<div class="row"><input type="url" class="mono" id="webhook" placeholder="https://script.google.com/macros/s/…/exec"><button class="btn" data-act="setWebhook">Save in LINE</button><button class="btn ghost" data-act="getWebhook">Check</button></div><div class="result" data-out="webhook"></div>`)}
+      ${step(4, st.owner, 'Make it answer only you', 'Send the bot any message in LINE. In Apps Script open <b>Executions</b>, open the latest <span class="mono">doPost</span> and copy the ID starting with U. Paste it in <b>AI and timing</b> below.',
+        `${S.plain.LINE_OWNER_USER_ID ? `<span class="hint mono" style="margin:0">Answers only ${esc(S.plain.LINE_OWNER_USER_ID)}</span>` : ''}`)}
+      ${step(5, st.triggers && st.budget, 'Start the daily jobs', 'Creates the budget sheet once, and schedules the morning card, the weather refresh and your reminders.',
+        `<div class="row"><button class="btn" data-act="setupBudget">${st.budget ? 'Check budget sheet' : 'Create budget sheet'}</button><button class="btn" data-act="setupTriggers">${st.triggers ? 'Reschedule jobs' : 'Schedule jobs'}</button><button class="btn ghost" data-act="sendToday">Send today's card</button></div>
+        <div class="result" data-out="jobs"></div>
+        ${S.budgetUrl ? `<div class="hint"><a href="${esc(S.budgetUrl)}" target="_blank" rel="noopener">Open the budget sheet</a> · categories and monthly budgets are edited there</div>` : ''}`)}
+    </div>
+  </section>`;
+}
+
+function youHTML() {
+  const p = S.profile;
+  return `<section id="you">
+    <p class="eyebrow">Context</p>
+    <h2>About you</h2>
+    <p class="lede">The AI reads this before every answer and suggestion. Be specific: your work, where you go, how you get around.</p>
+    <div class="sheet">
+      <div class="field"><label for="f-about">About you</label><div><textarea id="f-about" rows="3">${esc(p.about)}</textarea><div class="hint">e.g. "I'm a nurse on rotating shifts at a hospital in Chiang Mai. I ride a motorbike."</div></div></div>
+      <div class="field"><label for="f-role">In a few words</label><div><input type="text" id="f-role" value="${esc(p.role)}"></div></div>
+
+      <div class="field"><label for="f-rules">House rules</label><div><textarea id="f-rules" rows="8">${esc(S.rules)}</textarea><div class="hint">One per line — nicknames, habits, how to read your calendar.</div></div></div>
+    </div>
+    <div class="sheet">
+
+      <div class="field"><label>Currency</label><div class="row"><input type="text" id="f-cur" value="${esc(p.currency)}"><input type="text" id="f-sign" value="${esc(p.currencySign)}" style="width:64px;flex:none;min-width:0;text-align:center"></div></div>
+    </div>
+  </section>`;
+}
+
+function placeOptions(sel) {
+  return `<option value="">None</option>` + S.places.map(p => `<option value="${esc(p.key)}" ${p.key === sel ? 'selected' : ''}>${esc(p.name || 'Unnamed')}</option>`).join('');
+}
+
+function calendarsHTML() {
+  return `<section id="calendars">
+    <p class="eyebrow">What you do</p>
+    <h2>Calendars</h2>
+    <p class="lede">Tick the ones the bot should read and give each a short name. Open a calendar to say what it's for — that's how the bot picks one when you type "add …".</p>
+    <div class="sheet" id="cal-list">${S.calendars.map(calHTML).join('')}</div>
+    <div class="sheet">
+      <div class="field"><label for="f-crules">Hints for choosing</label><div><textarea id="f-crules" rows="4">${esc(S.calendarRules)}</textarea><div class="hint">One per line, e.g. "Meetings and deadlines mean Work. When unsure, choose Personal."</div></div></div>
+
+    </div>
+  </section>`;
+}
+
+function calHTML(c, i) {
+  const holiday = /holiday@group/.test(c.id);
+  return `<details class="cal ${c.on ? '' : 'off'}" data-i="${i}">
+    <summary>
+      <input type="checkbox" data-k="on" ${c.on ? 'checked' : ''} aria-label="Read this calendar">
+      <span class="swatch" style="background:${esc(c.color)}"><input type="color" data-k="color" value="${esc(c.color)}" aria-label="Colour"></span>
+      <input type="text" data-k="name" value="${esc(c.name)}" placeholder="Name">
+      <span class="src">${esc(c.title)}${c.missing ? '<span class="tag">not in this Google account</span>' : ''}</span>
+      <span class="chev"></span>
+    </summary>
+    <div class="body">
+      ${holiday ? `<div class="hint" style="margin:0">Public holidays. Keep the name <b>Holiday</b>: those days turn red and the holiday's name goes in the card's header.</div>` : `
+      <div><label class="l">What it's for</label><textarea data-k="about" rows="2" placeholder="e.g. Work shifts, meetings and deadlines.">${esc(c.about)}</textarea></div>
+      <div class="two">
+        <div><label class="l">Short label on cards</label><input type="text" data-k="short" value="${esc(c.short)}" placeholder="Same as the name"></div>
+        <div><label class="l">Only show events whose title has</label><input type="text" data-k="filter" value="${esc(c.filter)}" placeholder="Show every event"></div>
+      </div>
+      <div class="two">
+        <div><label class="l">Usually happens at</label><select data-k="place">${placeOptions(c.place)}</select></div>
+        <div class="checks" style="align-self:end;padding-bottom:9px"><label><input type="checkbox" data-k="placeWins" ${c.placeWins ? 'checked' : ''}> Even if the event has a location</label></div>
+      </div>
+      <div class="checks"><label><input type="checkbox" data-k="work" ${c.work ? 'checked' : ''}> This is work</label><label><input type="checkbox" data-k="skip" ${c.skip ? 'checked' : ''}> Never needs a trip</label></div>
+      <div class="hint mono" style="margin:0;word-break:break-all">${esc(c.id)}</div>`}
+    </div>
+  </details>`;
+}
+
+function placesHTML() {
+  return `<section id="places">
+    <p class="eyebrow">Where you go</p>
+    <h2>Places</h2>
+    <p class="lede">Leave times come from Google Maps with live traffic. Your own minutes are the backup when Maps can't answer. Events somewhere else still work — Maps looks up the event's location.</p>
+    <div class="sheet"><div id="place-list">${S.places.map(placeHTML).join('')}</div>
+      <div class="addrow"><button class="btn ghost" id="add-place">+ Add a place</button></div></div>
+    <div class="sheet">
+      <div class="sheet-h"><b>Driving minutes</b><small>Normal traffic. Rush hour adds 20 on its own. Blank if you don't know.</small></div>
+      <div class="atlas" id="atlas">${atlasHTML()}</div>
+    </div>
+    <div class="sheet">
+      <div class="field"><label for="f-kinds">Same kind of place</label><div><textarea id="f-kinds" rows="3">${esc(S.placeKinds)}</textarea><div class="hint">One group per line: <code>pool, swim, สระว่ายน้ำ</code> lets "how long to the pool?" find an event at "Sports Club". Gyms, airports, hospitals and meals are built in.</div></div></div>
+    </div>
+  </section>`;
+}
+
+function placeHTML(p, i) {
+  const home = p.key === 'home';
+  return `<div class="place ${home ? 'home' : ''}" data-i="${i}">
+    <div class="pin"><b>${placeLetter(i)}</b></div>
+    <div><input type="text" data-k="name" value="${esc(p.name)}" placeholder="Name">${home ? '<div class="note">Every day starts here. Also where the weather is for.</div>' : ''}</div>
+    <div>
+      <div class="row"><input type="text" class="mono" data-k="at" value="${esc(p.at)}" placeholder="Paste a Google Maps link, or lat,lng"><button class="btn ghost" data-place-test>Test</button>${home ? '' : '<button class="btn ghost red" data-place-del>Remove</button>'}</div>
+      <div class="result" data-place-out></div>
+    </div>
+    <span></span>
+    <div class="more">
+      <div><label>Found in event titles by</label><input type="text" data-k="match" value="${esc(p.match)}" placeholder="Words, separated by commas"></div>
+      <div><label>Also when I ask about</label><input type="text" data-k="words" value="${esc(p.words)}" placeholder="e.g. office, ที่ทำงาน"></div>
+    </div>
+  </div>`;
+}
+
+/** A road-atlas distance chart: one triangle, each pair once. */
+function atlasHTML() {
+  const ps = S.places.map((p, i) => Object.assign({ i }, p)).filter(p => p.name.trim());
+  if (ps.length < 2) return '<p class="hint" style="margin:0">Add a second place to fill this in.</p>';
+  const val = (a, b) => S.estimates[`${a}-${b}`] ?? S.estimates[`${b}-${a}`] ?? '';
+  const rows = ps.slice(1).map((a, r) => `<tr><th title="${esc(a.name)}">${esc(a.name)}</th>${ps.slice(0, r + 1).map(b =>
+    `<td><input type="number" min="1" max="600" inputmode="numeric" data-pair="${esc(b.key)}-${esc(a.key)}" value="${esc(val(a.key, b.key))}" placeholder="–" title="${esc(b.name)} ↔ ${esc(a.name)}"></td>`).join('')}${ps.slice(r + 2).map((_, j) => `<td class="x ${j === 0 ? 'edge' : ''}"></td>`).join('')}</tr>`).join('');
+  return `<table>${rows}<tr class="foot"><th></th>${ps.slice(0, -1).map(b => `<th><span>${esc(b.name)}</span></th>`).join('')}</tr></table><div class="unit">minutes</div>`;
+}
+
+function moneyHTML() {
+  return `<section id="money">
+    <p class="eyebrow">Budget</p>
+    <h2>Money</h2>
+    <p class="lede">Categories and monthly budgets live in ${S.budgetUrl ? `<a href="${esc(S.budgetUrl)}" target="_blank" rel="noopener">the budget sheet</a>` : 'the budget sheet (create it in Setup)'}. Here you tell the bot who pays you, so the same payer always gets the same name.</p>
+    <div class="sheet">
+      <div class="field"><label for="f-payers">Who pays you</label><div><textarea id="f-payers" rows="5">${esc(S.payers)}</textarea><div class="hint">One per line. New ones are added on their own the first time they appear.</div></div></div>
+      <div class="field"><label for="f-aliases">Other spellings</label><div><textarea id="f-aliases" rows="5" class="mono" style="font-family:var(--mono);font-size:13px">${esc(S.aliases)}</textarea><div class="hint">One payer per line: <code>Acme Co: Acme, แอคมี่</code></div></div></div>
+    </div>
+  </section>`;
+}
+
+function botHTML() {
+  const pl = S.plain;
+  const hours = Array.from({ length: 24 }, (_, h) => `<option value="${h}" ${String(pl.DAILY_SUMMARY_HOUR || 6) === String(h) ? 'selected' : ''}>${h}:00</option>`).join('');
+  const keyField = (k, label) => `<div class="field"><label for="sec-${k}">${label}</label><div><input type="password" class="mono" id="sec-${k}" autocomplete="off" placeholder="${esc(S.secrets[k] ? S.secrets[k] + ' saved · paste to replace' : 'Not set')}"></div></div>`;
+  return `<section id="bot">
+    <p class="eyebrow">Fine-tuning</p>
+    <h2>AI and timing</h2>
+    <p class="lede">Most people never touch these.</p>
+    <div class="sheet">
+      <div class="field"><label for="pl-DAILY_SUMMARY_HOUR">Morning card at</label><div><select id="pl-DAILY_SUMMARY_HOUR" style="width:120px">${hours}</select><div class="hint">After changing it, press <b>Reschedule jobs</b> in Setup.</div></div></div>
+      <div class="field"><label for="pl-USER_NOTES">Notes for now</label><div><textarea id="pl-USER_NOTES" rows="3" placeholder="e.g. On leave until 5 January. The car is in the shop this week.">${esc(pl.USER_NOTES)}</textarea><div class="hint">Short-lived things the AI should know. Clear them when they stop being true.</div></div></div>
+    </div>
+    <div class="sheet">
+      <div class="field"><label for="pl-AI_MODEL">Model</label><div><input type="text" class="mono" id="pl-AI_MODEL" value="${esc(pl.AI_MODEL)}" placeholder="The provider's default"><div class="hint">Leave blank unless you know the exact model name.</div></div></div>
+      <div class="field"><label for="pl-QUICK_ADD_MODEL">Model for "add …"</label><div><input type="text" class="mono" id="pl-QUICK_ADD_MODEL" value="${esc(pl.QUICK_ADD_MODEL)}" placeholder="A cheaper default"></div></div>
+      <div class="field"><label for="pl-LINE_OWNER_USER_ID">Your LINE user ID</label><div><input type="text" class="mono" id="pl-LINE_OWNER_USER_ID" value="${esc(pl.LINE_OWNER_USER_ID)}"><div class="hint">The only account the bot answers.</div></div></div>
+    </div>
+    <div class="sheet">
+      <div class="sheet-h"><b>API keys</b><small>Only the one for your provider is needed.</small></div>
+      ${keyField('OPENAI_API_KEY', 'OpenAI')}${keyField('ANTHROPIC_API_KEY', 'Anthropic')}${keyField('GEMINI_API_KEY', 'Gemini')}
+    </div>
+  </section>`;
+}
+
+// ---------- live preview ----------
+function drawPreview() {
+  const el = $('#preview'); if (!el) return;
+  const cals = S.calendars.filter(c => c.on && c.name.trim() && !/holiday@group/.test(c.id) && !c.skip);
+  const named = k => (S.places.find(p => p.key === k) || {}).name;
+  const others = S.places.filter(p => p.key !== 'home' && p.name.trim());
+  const times = [['9:00', '8:15', 32], ['13:00', '12:20', 18], ['17:30', '16:50', 25]];
+  const titles = ['Morning shift', 'Meeting', 'Training session'];
+  const evs = cals.slice(0, 3).map((c, i) => ({
+    time: times[i][0], title: c.filter ? c.filter.replace(/^./, s => s.toUpperCase()) : titles[i], cal: c.short || c.name, color: c.color,
+    place: named(c.place) || (others[i] || {}).name || '', leave: times[i][1], mins: times[i][2],
+  }));
+  const d = new Date();
+  const day = d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' });
+  el.innerHTML = `<div class="hd"><div class="d">${esc(day)}</div><div class="w">Partly cloudy · 34° / 26° · rain likely after 16:00</div></div>
+    ${evs.length ? evs.map(e => `<div class="ev"><div class="t">${e.time}</div><div class="bar" style="background:${esc(e.color)}"></div><div><div class="n">${esc(e.title)}</div><div class="c">${esc(e.cal)}${e.place ? ' · ' + esc(e.place) : ''}</div>${e.place ? `<div class="lv">Leave ${e.leave} · ${e.mins} min</div>` : ''}</div></div>`).join('')
+      : '<div class="ev"><div></div><div></div><div class="c">Tick a calendar to see it here.</div></div>'}
+    <div class="sg"><b>Suggestions</b>${evs[0] && evs[0].place ? `Leave ${esc(named('home') || 'home')} by ${evs[0].leave}; traffic builds before 9:00.` : 'Two or three short, specific tips for the day.'}</div>`;
+}
+
+// ---------- events ----------
+function wire() {
+  const app = $('#app');
+  const aiKey = () => ({ openai: 'OPENAI_API_KEY', claude: 'ANTHROPIC_API_KEY', gemini: 'GEMINI_API_KEY' }[$('#pl-AI_PROVIDER').value]);
+  const syncAiKey = () => { const k = aiKey(); $('#ai-key').placeholder = S.secrets[k] ? S.secrets[k] + ' saved · paste to replace' : 'API key'; $('#ai-key').value = $('#sec-' + k).value; };
+  syncAiKey();
+  $('#pl-AI_PROVIDER').addEventListener('change', syncAiKey);
+  $('#ai-key').addEventListener('input', e => { $('#sec-' + aiKey()).value = e.target.value; });
+
+  app.addEventListener('input', e => {
+    const t = e.target, cal = t.closest('.cal'), place = t.closest('.place');
+    if (cal && t.dataset.k) {
+      const c = S.calendars[cal.dataset.i];
+      c[t.dataset.k] = t.type === 'checkbox' ? t.checked : t.value;
+      if (t.dataset.k === 'on') cal.classList.toggle('off', !t.checked);
+      if (t.dataset.k === 'color') t.parentNode.style.background = t.value;
+    } else if (place && t.dataset.k) {
+      S.places[place.dataset.i][t.dataset.k] = t.value;
+      if (t.dataset.k === 'name') $('#atlas').innerHTML = atlasHTML();
+    } else if (t.dataset.pair) {
+      S.estimates[t.dataset.pair] = t.value;
+    }
+    markDirty();
+  });
+  app.addEventListener('change', e => { if (e.target.matches('select, input[type=checkbox]')) markDirty(); });
+  app.querySelectorAll('.cal summary input, .cal summary .swatch').forEach(el => el.addEventListener('click', e => e.stopPropagation()));
+  app.querySelectorAll('.cal summary input[type=text]').forEach(el => el.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') e.stopPropagation(); }));
+
+  app.addEventListener('paste', e => {
+    const t = e.target;
+    if (t.dataset.k !== 'at') return;
+    const text = (e.clipboardData || window.clipboardData).getData('text').trim();
+    if (!/^https?:\/\//.test(text)) return;
+    e.preventDefault();
+    const row = t.closest('.place'), out = $('[data-place-out]', row), p = S.places[row.dataset.i];
+    out.className = 'result'; out.textContent = 'Reading the link…';
+    call('settingsAction', 'readMapsLink', text).then(r => {
+      out.className = 'result ' + (r.ok ? 'ok' : 'bad');
+      if (!r.ok) { out.textContent = r.text; return; }
+      t.value = p.at = r.at;
+      if (!p.name.trim() && r.name) { p.name = r.name; $('[data-k=name]', row).value = r.name; $('#atlas').innerHTML = atlasHTML(); }
+      out.textContent = r.name ? `${r.name} · ${r.text}` : r.text;
+      markDirty();
+    }).catch(err => { out.className = 'result bad'; out.textContent = err; });
+  });
+
+  app.addEventListener('click', async e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.act) {
+      const a = b.dataset.act;
+      const out = $(`[data-out="${['getWebhook', 'setWebhook'].includes(a) ? 'webhook' : ['setupBudget', 'setupTriggers', 'sendToday'].includes(a) ? 'jobs' : a}"]`);
+      if ((a === 'testLine' || a === 'testAi') && dirty) { out.className = 'result bad'; out.textContent = 'Save your changes first, then test.'; return; }
+      const r = await act(b, a, a === 'setWebhook' ? $('#webhook').value : undefined, out);
+      if (r && a === 'getWebhook' && r.url) $('#webhook').value = r.url;
+      if (r && r.ok && ['setupBudget', 'setupTriggers', 'setWebhook', 'getWebhook'].includes(a)) {
+        if (['setWebhook', 'getWebhook'].includes(a)) S.status.webhook = true;
+        refreshStatus();
+      }
+      return;
+    }
+    if (b.hasAttribute('data-place-test')) { const row = b.closest('.place'); act(b, 'testPlace', S.places[row.dataset.i].at, $('[data-place-out]', row)); return; }
+    if (b.hasAttribute('data-place-del')) {
+      S.places.splice(Number(b.closest('.place').dataset.i), 1);
+      $('#place-list').innerHTML = S.places.map(placeHTML).join('');
+      $('#atlas').innerHTML = atlasHTML();
+      markDirty(); return;
+    }
+    if (b.id === 'add-place') {
+      S.places.push({ key: slug('place', S.places.map(p => p.key)), name: '', at: '', match: '', words: '' });
+      $('#place-list').innerHTML = S.places.map(placeHTML).join('');
+      $('#place-list .place:last-child [data-k=name]').focus();
+      markDirty(); return;
+    }
+    if (b.id === 'newkey') {
+      if (!confirm('Make a new link? This page and any old link stop working. Run settingsLink() in Apps Script for the new one.')) return;
+      const r = await call('settingsAction', 'newKey');
+      document.body.innerHTML = `<div class="msgpage"><h2>Link replaced</h2><p class="lede">${esc(r.text)}</p></div>`;
+      return;
+    }
+    if (b.id === 'reset') {
+      if (!confirm('Forget everything saved on this page and go back to Config.gs? Your tokens and keys are kept.')) return;
+      await call('settingsAction', 'resetAll');
+      location.reload();
+    }
+  });
+}
+
+async function refreshStatus() {
+  try {
+    const fresh = await call('settingsLoad');
+    fresh.status.webhook = fresh.status.webhook || S.status.webhook;
+    if (dirty) { S.status = fresh.status; S.budgetUrl = fresh.budgetUrl; return; }
+    const y = window.scrollY; S = fresh; render(); window.scrollTo(0, y);
+  } catch (e) { /* the button already showed the result */ }
+}
+
+// ---------- save ----------
+function collect() {
+  const v = id => ($('#' + id) || {}).value || '';
+  const keys = [];
+  S.places.forEach(p => {
+    if (p.key !== 'home' && /^place\d*$/.test(p.key) && p.name.trim()) {
+      const old = p.key, k = slug(p.name, keys.concat(S.places.map(x => x.key).filter(x => x !== old)));
+      Object.keys(S.estimates).forEach(pair => { const [a, b] = pair.split('-'); if (a === old || b === old) { S.estimates[[a === old ? k : a, b === old ? k : b].join('-')] = S.estimates[pair]; delete S.estimates[pair]; } });
+      S.calendars.forEach(c => { if (c.place === old) c.place = k; });
+      p.key = k;
+    }
+    keys.push(p.key);
+  });
+  return {
+    profile: { about: v('f-about'), role: v('f-role'), rules: v('f-rules'), currency: v('f-cur'), currencySign: v('f-sign') },
+    calendars: { rows: S.calendars, rules: v('f-crules') },
+    places: { rows: S.places, estimates: S.estimates, kinds: v('f-kinds') },
+    money: { payers: v('f-payers'), aliases: v('f-aliases') },
+    plain: Object.fromEntries(['AI_PROVIDER', 'AI_MODEL', 'QUICK_ADD_MODEL', 'DAILY_SUMMARY_HOUR', 'USER_NOTES', 'LINE_OWNER_USER_ID'].map(k => [k, v('pl-' + k)])),
+    secrets: Object.fromEntries(['LINE_ACCESS_TOKEN', 'OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'GEMINI_API_KEY'].map(k => [k, v('sec-' + k)])),
+  };
+}
+
+$('#save').addEventListener('click', async () => {
+  const btn = $('#save'), msg = $('#savemsg');
+  btn.disabled = true; msg.className = 'msg'; msg.textContent = 'Saving…';
+  try {
+    const y = window.scrollY, webhook = S.status.webhook;
+    await call('settingsSave', collect());
+    S = await call('settingsLoad');
+    S.status.webhook = S.status.webhook || webhook;
+    dirty = false; render(); spy(); window.scrollTo(0, y);
+    msg.textContent = 'Saved. The bot uses it from your next message.';
+    setTimeout(() => { if (!dirty) $('#savebar').classList.remove('show'); }, 2400);
+  } catch (e) {
+    msg.className = 'msg bad'; msg.textContent = e;
+  } finally { btn.disabled = false; }
+});
+$('#discard').addEventListener('click', () => location.reload());
+window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+function spy() {
+  const links = [...document.querySelectorAll('.tabs a')];
+  const obs = new IntersectionObserver(entries => entries.forEach(en => {
+    if (en.isIntersecting) links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + en.target.id));
+  }), { rootMargin: '-25% 0px -65% 0px' });
+  document.querySelectorAll('section').forEach(s => obs.observe(s));
+}
+
+call('settingsLoad').then(d => { S = d; render(); spy(); })
+  .catch(e => { $('#app').innerHTML = `<div class="msgpage"><h2>Can't open settings</h2><p class="lede">${esc(e)}</p></div>`; });
+</script>
+</body>
+</html>

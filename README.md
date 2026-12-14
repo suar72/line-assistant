@@ -93,3 +93,6 @@ Run these from the editor and read the log:
 
 ## Rebuilding with an AI assistant
 Hand this whole repository to an AI coding assistant and say what you want changed. [AI_REBUILD.md](AI_REBUILD.md) tells it how the project is laid out and what to keep.
+
+## License
+[MIT](LICENSE)

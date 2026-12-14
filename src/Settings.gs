@@ -149,14 +149,31 @@ function doGet(e) {
 /** Run from the editor: logs the settings link. Deploy the web app first. */
 function settingsLink() {
   const url = settingsUrl_();
-  console.log(url ? `Settings page (keep it private):\n${url}` : 'Deploy the web app first: Deploy → New deployment → Web app.');
+  console.log(url ? `Settings page (keep it private):\n${url}` : 'No web app address yet. Deploy → New deployment → Web app, put its /exec URL in LINE as the webhook, then run this again.');
   return url;
 }
 
+/**
+ * The page's address. ScriptApp.getService().getUrl() often gives the editor-only /dev address,
+ * which asks for a Google sign-in and fails inside LINE. The /exec address LINE already calls
+ * (the webhook URL) is the right one, so that is used first.
+ */
 function settingsUrl_() {
-  const base = ScriptApp.getService().getUrl();
+  const base = webAppUrl_();
   if (!base) return '';
   return `${base}?page=settings&key=${encodeURIComponent(settingsKey_())}`;
+}
+
+function webAppUrl_() {
+  const props = PropertiesService.getScriptProperties();
+  const saved = props.getProperty('WEBAPP_URL');
+  if (saved) return saved;
+  try {
+    const hook = lineApi_('get', '/v2/bot/channel/webhook/endpoint').endpoint || '';
+    if (/\/exec$/.test(hook)) { props.setProperty('WEBAPP_URL', hook); return hook; }
+  } catch (e) { console.warn('Webhook URL:', e); }
+  const own = ScriptApp.getService().getUrl() || '';
+  return /\/exec$/.test(own) ? own : '';
 }
 
 function settingsKey_() {
@@ -183,12 +200,29 @@ function guard_(key) {
 
 /** The "settings" message in LINE: reply with the link (only the owner gets this far). */
 function replySettingsLink_(event) {
-  const url = settingsUrl_();
-  replyMessage_(event.replyToken, [textMessage_(url
-    ? `Your settings page. Keep this link to yourself; anyone with it can change the bot.\n\n${url}`
-    : 'The settings page needs the web app deployed first.')]);
+  let url = '';
+  try { url = settingsUrl_(); } catch (e) { console.warn('Settings link:', e); }
+  if (!url) {
+    replyMessage_(event.replyToken, [textMessage_("I couldn't find the bot's web app address. In Apps Script, run settingsLink() and open the link it logs.")]);
+    return;
+  }
+  // openExternalBrowser=1: LINE opens it in your phone's browser, where Google pages work best.
+  const open = url + '&openExternalBrowser=1';
+  replyMessage_(event.replyToken, [{
+    type: 'flex',
+    altText: 'Your settings page',
+    contents: {
+      type: 'bubble', size: 'kilo',
+      body: { type: 'box', layout: 'vertical', spacing: 'sm', paddingAll: '18px', contents: [
+        { type: 'text', text: 'Settings', weight: 'bold', size: 'lg', color: '#1D1C19' },
+        { type: 'text', text: 'Calendars, places, money and setup. Keep this link to yourself: anyone with it can change the bot.', wrap: true, size: 'sm', color: '#57544C' },
+      ] },
+      footer: { type: 'box', layout: 'vertical', paddingAll: '12px', contents: [
+        { type: 'button', style: 'primary', color: '#1D1C19', height: 'sm', action: { type: 'uri', label: 'Open settings', uri: open } },
+      ] },
+    },
+  }]);
 }
-
 
 // ======= CALLED FROM THE PAGE (google.script.run) =======
 function settingsLoad(key) {
@@ -391,6 +425,7 @@ function settingsAction(key, action, arg) {
           return { ok: false, text: 'That doesn\'t look like a web app URL. It ends in /exec.' };
         }
         lineApi_('put', '/v2/bot/channel/webhook/endpoint', { endpoint: url });
+        props.setProperty('WEBAPP_URL', url);
         const test = lineApi_('post', '/v2/bot/channel/webhook/test', { endpoint: url });
         CacheService.getScriptCache().remove('settings:webhook');
         return { ok: Boolean(test.success), text: test.success ? 'Saved in LINE and tested: LINE reached the bot.' : `Saved, but LINE's test failed: ${test.reason || test.detail || 'no reason given'}.` };

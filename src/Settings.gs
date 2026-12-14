@@ -1,5 +1,5 @@
 /**
- * Settings.gs — the setup and settings page (Settings.html).
+ * Settings.gs — the setup and settings page (SettingsPage.html).
  *
  * Open it by sending "settings" to the bot in LINE, or run settingsLink() in the editor and open the link it logs.
  * The link carries a secret key; anyone without it gets "Not found". "New link" on the page replaces the key.
@@ -138,7 +138,7 @@ function doGet(e) {
   if (p.page !== 'settings' || !checkKey_(p.key)) {
     return ContentService.createTextOutput('Not found'); // no HtmlService here: nothing on this page can call the script
   }
-  const t = HtmlService.createTemplateFromFile('Settings');
+  const t = HtmlService.createTemplateFromFile('SettingsPage');
   t.key = p.key;
   return t.evaluate()
     .setTitle(`${BOT_NAME} settings`)
@@ -265,10 +265,23 @@ function setupStatus_(props) {
     owner: Boolean(props.LINE_OWNER_USER_ID),
     budget: Boolean(props.BUDGET_SHEET_ID),
     triggers: ['sendDailySummary', 'refreshWeather', 'checkReminders'].every(t => triggers.includes(t)),
+    webhook: webhookActive_(props),
   };
 }
 
 /** Saves the page. Only sections that are sent are changed. */
+/** Whether LINE has a webhook URL and it's turned on. Remembered for 10 minutes. */
+function webhookActive_(props) {
+  if (!props.LINE_ACCESS_TOKEN) return false;
+  const cache = CacheService.getScriptCache();
+  const hit = cache.get('settings:webhook');
+  if (hit) return hit === '1';
+  let on = false;
+  try { const r = lineApi_('get', '/v2/bot/channel/webhook/endpoint'); on = Boolean(r.endpoint && r.active); } catch (e) { on = false; }
+  cache.put('settings:webhook', on ? '1' : '0', 600);
+  return on;
+}
+
 function settingsSave(key, data) {
   guard_(key);
   const props = PropertiesService.getScriptProperties();
@@ -379,6 +392,7 @@ function settingsAction(key, action, arg) {
         }
         lineApi_('put', '/v2/bot/channel/webhook/endpoint', { endpoint: url });
         const test = lineApi_('post', '/v2/bot/channel/webhook/test', { endpoint: url });
+        CacheService.getScriptCache().remove('settings:webhook');
         return { ok: Boolean(test.success), text: test.success ? 'Saved in LINE and tested: LINE reached the bot.' : `Saved, but LINE's test failed: ${test.reason || test.detail || 'no reason given'}.` };
       }
       case 'useLastSender': {

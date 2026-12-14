@@ -25,7 +25,7 @@ It answers only you (one LINE account), so your calendar and money stay private.
 
 | File | What it is |
 |---|---|
-| `src/Settings.gs`, `src/Settings.html` | The setup and settings page |
+| `src/Settings.gs`, `src/SettingsPage.html` | The setup and settings page |
 | `src/Config.gs` | **Everything you customise.** Your profile, calendars, places, budget categories. See [CUSTOMIZE.md](CUSTOMIZE.md). |
 | `src/LineSDK.gs` | LINE webhook, daily push, day and week cards, weather, quick add |
 | `src/Assistant.gs` | Understands free-text messages and routes them |

@@ -14,6 +14,9 @@
 
 // Run once each time the bot starts. Safe even if Config.gs loads after this file (then nothing happens).
 try { stgApply_(); } catch (e) { console.warn('Settings page values not applied:', e); }
+// Lets you send "settings" in LINE to get the link. Works without editing LineSDK.gs: it wraps handleEvent.
+// If this file happens to load before LineSDK.gs, the wrap is skipped and "settings" goes to the AI as before.
+try { stgHookCommand_(); } catch (e) { console.warn('Settings command not added:', e); }
 
 
 // ======= SAVED VALUES → CONFIG.GS OBJECTS =======
@@ -128,6 +131,51 @@ function stgGuide_() {
     if (m) out[m[1]] = m[2];
   });
   return out;
+}
+
+
+// ======= "settings" IN LINE =======
+const STG_COMMAND = /^\s*(settings?|setup|ตั้งค่า)\s*$/i;
+
+function stgHookCommand_() {
+  if (typeof handleEvent !== 'function' || handleEvent._stg) return;
+  const original = handleEvent;
+  const wrapped = function (event) {
+    if (stgCommand_(event)) return;
+    return original.apply(this, arguments);
+  };
+  wrapped._stg = true;
+  handleEvent = wrapped;
+}
+
+/** Replies with a button that opens the page. Only the owner gets it (doPost already drops everyone else). */
+function stgCommand_(event) {
+  const text = event && event.type === 'message' && event.message && event.message.type === 'text' ? event.message.text : '';
+  if (!STG_COMMAND.test(text)) return false;
+  const reply = messages => replyMessage_(event.replyToken, messages);
+  const owner = PropertiesService.getScriptProperties().getProperty('LINE_OWNER_USER_ID');
+  if (!owner || event.source?.userId !== owner) {
+    reply([{ type: 'text', text: 'Set LINE_OWNER_USER_ID first, so only you can open settings.' }]);
+    return true;
+  }
+  const link = settingsLink();
+  if (!link) {
+    reply([{ type: 'text', text: 'I couldn\'t find the web app address. In Apps Script, run settingsLink() once.' }]);
+    return true;
+  }
+  const url = link + '&openExternalBrowser=1';
+  reply([{
+    type: 'flex', altText: 'Open settings',
+    contents: { type: 'bubble', size: 'kilo',
+      body: { type: 'box', layout: 'vertical', spacing: 'sm', contents: [
+        { type: 'text', text: 'Settings', weight: 'bold', size: 'md' },
+        { type: 'text', text: 'Calendars, places, rules and keys. The link is private; don\'t forward it.', size: 'xs', color: '#6B7280', wrap: true },
+      ] },
+      footer: { type: 'box', layout: 'vertical', contents: [
+        { type: 'button', style: 'primary', height: 'sm', action: { type: 'uri', label: 'Open settings', uri: url } },
+      ] } },
+  }]);
+  return true;
 }
 
 

@@ -91,7 +91,7 @@ Run these from the editor and read the log:
 `Settings.gs` and `SettingsPage.html` add a phone-friendly page for editing calendars, places, rules and keys without touching code. They are an add-on: no other file needs changing, and deleting the two files puts the bot back to `Config.gs`.
 
 1. Add both files to the project, save, then Deploy → Manage deployments → ✏️ → New version.
-2. In the editor, run `settingsLink()` and open the link it logs. Keep it private; it carries a secret key.
+2. Send `settings` (or `ตั้งค่า`) to the bot in LINE and tap **Open settings**. Or run `settingsLink()` in the editor and open the link it logs. Keep the link private; it carries a secret key.
 
 Values saved on the page are kept in Script Properties (`CFG_…`) and used instead of the matching parts of `Config.gs`. "Reset" on the page clears them.
 

@@ -1,6 +1,8 @@
 # Making it yours
 
-Everything personal is in **`src/Config.gs`**. You normally don't need to touch any other file.
+**Easiest:** send **settings** to the bot in LINE (or run `settingsLink` in the editor) and change things on the settings page. Saving takes effect from the next message, with no redeploy. What you save there overrides `Config.gs`.
+
+Everything personal is also in **`src/Config.gs`**, as the starting values. You normally don't need to touch any other file.
 After editing, save and deploy a new version (see README → *Updating the code later*).
 
 ## The settings, in order

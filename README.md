@@ -25,6 +25,7 @@ It answers only you (one LINE account), so your calendar and money stay private.
 
 | File | What it is |
 |---|---|
+| `src/Settings.gs`, `src/Settings.html` | The setup and settings page |
 | `src/Config.gs` | **Everything you customise.** Your profile, calendars, places, budget categories. See [CUSTOMIZE.md](CUSTOMIZE.md). |
 | `src/LineSDK.gs` | LINE webhook, daily push, day and week cards, weather, quick add |
 | `src/Assistant.gs` | Understands free-text messages and routes them |
@@ -35,7 +36,11 @@ It answers only you (one LINE account), so your calendar and money stay private.
 | `src/FunctionAI.gs` | Connection to the AI (OpenAI, Claude or Gemini) and the suggestions prompt |
 | `src/appsscript.json` | Project settings (time zone, Calendar service) |
 
-## Setup (about 20 minutes)
+## Setup (about 15 minutes)
+
+Short version: paste the files into an Apps Script project, deploy it as a web app, run `settingsLink` in the editor, and open the link it logs. The page walks you through the rest (LINE token, AI key, webhook, locking the bot to you, daily jobs) with a Test button for each step. Afterwards, send **settings** to the bot in LINE to get back to the page.
+
+The long version, by hand:
 
 ### 1. LINE bot
 1. Go to the [LINE Developers Console](https://developers.line.biz/console/), create a provider, then a **Messaging API** channel.

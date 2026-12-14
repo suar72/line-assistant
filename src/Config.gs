@@ -5,13 +5,16 @@
  * assistant yours: who you are, your calendars, your places, your budget categories.
  * See CUSTOMIZE.md for what each setting does, with examples.
  *
+ * Easier: open the settings page (send "settings" to the bot in LINE, or run settingsLink() here).
+ * Anything saved there overrides this file, without redeploying.
+ *
  * Secrets never go in this file. They go in Project Settings → Script Properties (see README.md).
  */
 
 // ======= WHO YOU ARE =======
-const BOT_NAME = 'LINE Assistant';  // shown in alerts and used for the Drive folder / sheet names
+var BOT_NAME = 'LINE Assistant';  // shown in alerts and used for the Drive folder / sheet names
 
-const PROFILE = {
+var PROFILE = {
   // One or two sentences the AI always reads. Your job, your routine, anything that changes good advice.
   about: 'I work full time in an office in Bangkok and live in a condo.',
   // Short form for prompts that need your role in a few words.
@@ -22,26 +25,26 @@ const PROFILE = {
 
 // Extra rules for the daily suggestions: people's names, habits, how to read your calendar.
 // Keep each one a single plain sentence. Leave the list empty if you have none.
-const PERSONAL_RULES = [
+var PERSONAL_RULES = [
   // 'Translate nicknames like ต้น (Ton) and เอ็ม (M).',
   // 'For workout events, assume the gym in my building unless another place is in the title.',
   // 'On public holidays the office is closed, but personal events still happen.',
 ];
 
 // Answers to general questions (not about your calendar or money) are written at this level.
-const EXPERTISE = 'a knowledgeable assistant';  // e.g. 'a dental specialist', 'a senior software engineer'
+var EXPERTISE = 'a knowledgeable assistant';  // e.g. 'a dental specialist', 'a senior software engineer'
 
 
 // ======= TIME ZONE AND HOME =======
 const TZ = 'Asia/Bangkok';     // any IANA time zone
 const TZ_OFFSET = '+07:00';    // must match TZ (no daylight saving in Thailand; change both if you move)
-const HOME = { lat: 13.7563, lng: 100.5018 };  // weather forecast and the start of each day's trips
+var HOME = { lat: 13.7563, lng: 100.5018 };  // weather forecast and the start of each day's trips
 
 
 // ======= GOOGLE CALENDARS =======
 // Calendar ID → the name the bot uses. Find an ID in Google Calendar › Settings › (calendar) › Integrate calendar.
 // 'primary' is your main calendar. Keep the Holiday line: it marks public holidays (red days).
-const CALENDARS = {
+var CALENDARS = {
   'primary': 'Personal',
   // 'abc123@group.calendar.google.com': 'Work',
   // 'def456@group.calendar.google.com': 'Family',
@@ -49,28 +52,28 @@ const CALENDARS = {
 };
 
 // Colour of each calendar's dot on the cards.
-const CALENDAR_COLORS = {
+var CALENDAR_COLORS = {
   'Personal': '#3B82F6',
   'Work': '#EF4444',
   'Family': '#A855F7',
 };
 
 // Shorter label under each event, when the calendar name is long.
-const CALENDAR_SHORT = {
+var CALENDAR_SHORT = {
   'Personal': 'Personal',
   'Work': 'Work',
   'Family': 'Family',
 };
 
 // What each calendar is for. The AI reads this for suggestions, answers, and to pick a calendar for "add …".
-const CALENDAR_GUIDE = [
+var CALENDAR_GUIDE = [
   "- 'Personal' calendar: personal life — workouts, errands, meals, appointments, friends.",
   "- 'Work' calendar: work shifts, meetings and deadlines.",
   "- 'Family' calendar: family events and visits.",
 ].join('\n');
 
 // Extra hints for choosing a calendar when you type "add …". One sentence each.
-const CALENDAR_RULES = [
+var CALENDAR_RULES = [
   '- Meetings, shifts, deadlines and anything at the office mean Work.',
   '- When unsure, choose Personal.',
 ];
@@ -78,11 +81,11 @@ const CALENDAR_RULES = [
 // Hide some events from the cards. Return true to SHOW the event. Holiday is always shown in the header only.
 // Example: show a shared calendar only when the title mentions you:
 //   'Partner': title => /stay over/i.test(title),
-const EVENT_FILTERS = {};
+var EVENT_FILTERS = {};
 
 // Calendars that count as "work" for travel questions like "how long to work?".
-const WORK_CALENDARS = ['Work'];
-const WORK_WORDS = /ที่ทำงาน|ทำงาน|ออฟฟิศ|office|\bwork\b/i;
+var WORK_CALENDARS = ['Work'];
+var WORK_WORDS = /ที่ทำงาน|ทำงาน|ออฟฟิศ|office|\bwork\b/i;
 
 
 // ======= PLACES AND TRAVEL (Google Maps) =======
@@ -90,37 +93,37 @@ const WORK_WORDS = /ที่ทำงาน|ทำงาน|ออฟฟิศ|
 // "match" finds it in an event's title or location, optional "words" finds it in a question.
 // Order matters: the first place that matches wins, so put specific places before general ones.
 // Tip: open the place in Google Maps; the coordinates are in the link after "!3d" and "!4d".
-const PLACES = {
+var PLACES = {
   home:   { name: 'Home',   at: `${HOME.lat},${HOME.lng}`, match: /บ้าน|คอนโด|\bhome\b|condo/i, words: /บ้าน|คอนโด|ห้อง|\bhome\b|condo/i },
   office: { name: 'Office', at: 'Siam Paragon, Bangkok',  match: /office|ออฟฟิศ/i },
   // gym: { name: 'Gym', at: '13.7,100.5', match: /gym|ยิม|fitness/i },
 };
 
 // Events in these calendars happen at this place unless the title or location says otherwise.
-const PLACE_FOR_CALENDAR = {
+var PLACE_FOR_CALENDAR = {
   'Work': 'office',
 };
 
 // Calendars where that usual place wins over the event's own location text
 // (useful when the location field holds a room number rather than an address).
-const CALENDAR_PLACE_WINS = [];
+var CALENDAR_PLACE_WINS = [];
 
 // Calendars whose events never need a trip (e.g. a shared partner calendar, birthdays).
-const TRAVEL_SKIP_CALENDARS = [];
+var TRAVEL_SKIP_CALENDARS = [];
 
 // Extra "same kind of place" groups for travel questions: "how long to the pool?" finds an event at "Sports Club".
-const PLACE_KINDS = [
+var PLACE_KINDS = [
   // /สระว่ายน้ำ|pool|swim|sports club/i,
 ];
 
 // Your own driving times in minutes (normal traffic), used when Google Maps is unavailable.
 // Key "a-b" uses the PLACES keys; one direction is enough.
-const TRAVEL_ESTIMATES = {
+var TRAVEL_ESTIMATES = {
   'home-office': 30,
 };
 
 // Text version for the AI, used when Google Maps gives no answer.
-const TRAVEL_TIMES = [
+var TRAVEL_TIMES = [
   '- Home to Office: 30 min',
 ].join('\n');
 
@@ -155,9 +158,9 @@ const DEFAULT_CATEGORIES = [
 ];
 
 // Who pays you (employers, clients). New ones are added automatically the first time they appear.
-const KNOWN_PAYERS = [];
+var KNOWN_PAYERS = [];
 // Other ways you write a payer: 'Exact name': ['other spelling', 'ชื่อภาษาไทย'].
-const PAYER_ALIASES = {};
+var PAYER_ALIASES = {};
 
 
 // ======= EXAMPLES SHOWN IN HELP TEXT AND TESTS =======
@@ -166,3 +169,8 @@ const EXAMPLES = {
   question: 'am I free friday afternoon?',
   money: 'coffee 65',
 };
+
+// ======= SETTINGS PAGE =======
+// Values saved on the settings page (Settings.gs) replace the ones above. Keep these two lines last.
+var CONFIG_LOADED_ = true;
+if (typeof applySavedSettings_ === 'function') applySavedSettings_();

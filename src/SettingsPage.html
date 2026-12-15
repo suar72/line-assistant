@@ -29,7 +29,11 @@
     --r: 12px;
   }
   * { box-sizing: border-box; }
-  html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+  html { -webkit-text-size-adjust: 100%; }
+  /* The page scrolls inside #app, not the window: on phones Google's frame grows to the page's full height,
+     which pushed the save bar below the screen. A fixed-size scroller keeps it in view. */
+  html, body { height: 100%; overflow: hidden; }
+  #app { position: fixed; inset: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; scroll-behavior: smooth; }
   body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.55 var(--sans); -webkit-font-smoothing: antialiased; }
   a { color: var(--accent-ink); text-underline-offset: 2px; }
   button, input, textarea, select { font: inherit; color: inherit; }
@@ -213,7 +217,7 @@
     .place { grid-template-columns: 28px minmax(0, 1fr); }
     .place > div:nth-child(3), .place .more { grid-column: 1 / -1; }
   }
-  @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+  @media (prefers-reduced-motion: reduce) { #app { scroll-behavior: auto; } * { transition: none !important; scroll-behavior: auto !important; } }
 </style>
 </head>
 <body>
@@ -577,7 +581,7 @@ async function refreshStatus() {
     const fresh = await call('settingsLoad');
     fresh.status.webhook = fresh.status.webhook || S.status.webhook;
     if (dirty) { S.status = fresh.status; S.budgetUrl = fresh.budgetUrl; return; }
-    const y = window.scrollY; S = fresh; render(); window.scrollTo(0, y);
+    const y = $('#app').scrollTop; S = fresh; render(); $('#app').scrollTop = y;
   } catch (e) { /* the button already showed the result */ }
 }
 
@@ -608,11 +612,11 @@ $('#save').addEventListener('click', async () => {
   const btn = $('#save'), msg = $('#savemsg');
   btn.disabled = true; msg.className = 'msg'; msg.textContent = 'Saving…';
   try {
-    const y = window.scrollY, webhook = S.status.webhook;
+    const y = $('#app').scrollTop, webhook = S.status.webhook;
     await call('settingsSave', collect());
     S = await call('settingsLoad');
     S.status.webhook = S.status.webhook || webhook;
-    dirty = false; render(); spy(); window.scrollTo(0, y);
+    dirty = false; render(); spy(); $('#app').scrollTop = y;
     msg.textContent = 'Saved. The bot uses it from your next message.';
     setTimeout(() => { if (!dirty) $('#savebar').classList.remove('show'); }, 2400);
   } catch (e) {

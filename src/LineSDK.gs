@@ -902,20 +902,86 @@ function buildDayMessage(dayKey) {
 
   let travel = {};
   try { travel = leaveTimes_(events); } catch (err) { console.warn('Leave times failed:', err.message); }
-  const body = [section_('Schedule', scheduleRows_(events, travel)), divider_(), section_('Weather', weatherRows_(weather))];
-  if (suggestions.length) body.push(divider_(), section_('Suggestions', suggestionRows_(suggestions)));
-
-  return {
-    type: 'flex',
-    altText: altText.slice(0, 400),
-    quickReply: QUICK_REPLY,
-    contents: {
-      type: 'bubble',
-      size: 'mega',
-      header: headerBox_(dayKey, holidayName, isRedDay),
-      body: { type: 'box', layout: 'vertical', paddingAll: '20px', contents: body },
-    },
+  const bubble = {
+    type: 'bubble',
+    size: 'mega',
+    header: cardHeader_(dayKey, weather, holidayName, isRedDay),
+    body: { type: 'box', layout: 'vertical', paddingAll: '0px', contents: cardRows_(events, travel) },
+    styles: { header: { separator: false }, body: { separator: true, separatorColor: THEME.line } },
   };
+  if (suggestions.length) {
+    bubble.footer = cardSuggestions_(suggestions);
+    bubble.styles.footer = { separator: true, separatorColor: THEME.line, backgroundColor: '#F6F7F9' };
+  }
+  return { type: 'flex', altText: altText.slice(0, 400), quickReply: QUICK_REPLY, contents: bubble };
+}
+
+/** Date, then one line of weather. Weekends and holidays show the date in red. Tap: opens the day in Google Calendar. */
+function cardHeader_(dayKey, w, holidayName, isRedDay) {
+  const date = keyToDate_(dayKey);
+  const sameYear = dayKey.slice(0, 4) === todayKey_().slice(0, 4);
+  const title = Utilities.formatDate(date, TZ, sameYear ? 'EEEE d MMM' : 'EEEE d MMM yyyy');
+  const weather = [];
+  if (w && !w.note) {
+    if (w.heading) weather.push(w.heading);
+    if (w.max != null && w.min != null) weather.push(`${w.max}° / ${w.min}°`);
+    if (w.rain != null && w.rain >= 30) weather.push(`rain ${w.rain}%`);
+  }
+  const contents = [{ type: 'text', text: title, size: 'lg', weight: 'bold', color: isRedDay ? THEME.redday : THEME.ink, wrap: true }];
+  if (holidayName) contents.push({ type: 'text', text: holidayName, size: 'sm', color: THEME.redday, wrap: true, margin: 'xs' });
+  contents.push({ type: 'text', text: weather.join(' · ') || (w && w.note) || ' ', size: 'sm', color: THEME.muted, wrap: true, margin: 'sm' });
+  return {
+    type: 'box', layout: 'vertical', paddingAll: '20px', paddingBottom: '16px',
+    action: { type: 'uri', label: 'Open in Calendar', uri: calendarDayUrl_(dayKey) },
+    contents,
+  };
+}
+
+/** One row per event: time, a bar in the calendar's colour, title, "Calendar · Place", leave time. */
+function cardRows_(events, travel) {
+  travel = travel || {};
+  if (!events.length) {
+    return [{ type: 'box', layout: 'vertical', paddingAll: '20px',
+      contents: [{ type: 'text', text: 'Nothing scheduled', size: 'sm', color: THEME.muted }] }];
+  }
+  const rows = [];
+  events.forEach((ev, i) => {
+    if (i > 0) rows.push({ type: 'separator', color: THEME.line });
+    const color = CALENDAR_COLORS[ev.calendar] || THEME.faint;
+    let place = '';
+    try { const p = placeOf_(ev); place = p && p.key !== 'home' ? p.name : ''; } catch (e) { place = ''; }
+    if (!place && ev.location) place = String(ev.location).split(',')[0].trim();
+    const sub = [CALENDAR_SHORT[ev.calendar] || ev.calendar, place].filter(Boolean).join(' · ');
+    const t = travel[ev.id];
+    const lines = [
+      { type: 'text', text: displayTitle_(ev), size: 'md', weight: 'bold', color: THEME.ink, wrap: true, maxLines: 2 },
+      { type: 'text', text: sub || ' ', size: 'sm', color: THEME.muted, wrap: true, margin: 'xs' },
+    ];
+    if (t) {
+      const hm = Utilities.formatDate(t.leave, TZ, 'H:mm');
+      lines.push({ type: 'text', size: 'sm', margin: 'sm', wrap: true, color: t.tight ? '#DC2626' : THEME.workday,
+        text: `${t.tight ? 'Tight · leave' : 'Leave'} ${hm} · ${t.mins} min${t.source === 'maps' ? '' : ' (est.)'}` });
+    }
+    const row = {
+      type: 'box', layout: 'horizontal', paddingAll: '16px', paddingStart: '20px', paddingEnd: '20px', spacing: 'md',
+      contents: [
+        { type: 'box', layout: 'vertical', width: '52px', flex: 0, contents: [
+          { type: 'text', text: timeLabel_(ev), size: ev.allDay ? 'xs' : 'md', color: THEME.text, wrap: true }] },
+        { type: 'box', layout: 'vertical', width: '3px', cornerRadius: '2px', backgroundColor: color, contents: [] },
+        { type: 'box', layout: 'vertical', flex: 1, contents: lines },
+      ],
+    };
+    if (ev.link) row.action = { type: 'uri', label: 'Open event', uri: ev.link };
+    rows.push(row);
+  });
+  return rows;
+}
+
+/** The AI's tips in the grey footer. Any "Label:" prefix the AI adds is dropped. */
+function cardSuggestions_(lines) {
+  const items = [{ type: 'text', text: 'SUGGESTIONS', size: 'xs', weight: 'bold', color: THEME.muted }];
+  lines.forEach(line => items.push({ type: 'text', text: line.replace(/^[^:：\d]{1,20}[:：]\s*/, ''), size: 'sm', color: THEME.ink, wrap: true, margin: 'md' }));
+  return { type: 'box', layout: 'vertical', paddingAll: '20px', paddingTop: '16px', contents: items };
 }
 
 function headerBox_(dayKey, holidayName, isRedDay) {
@@ -1098,47 +1164,38 @@ function buildWeekMessage(startKey, label) {
     const isToday = key === todayKey_();
     total += events.length;
 
+    // Same look as the day card: time, a bar in the calendar's colour, the title.
     const lines = events.slice(0, 3).map(ev => ({
-      type: 'box', layout: 'horizontal', spacing: 'sm', alignItems: 'center',
+      type: 'box', layout: 'horizontal', spacing: 'md',
       contents: [
-        { type: 'box', layout: 'vertical', width: '6px', height: '6px', cornerRadius: '3px', flex: 0,
+        { type: 'box', layout: 'vertical', width: '40px', flex: 0, contents: [
+          { type: 'text', text: ev.allDay ? 'All day' : timeLabel_(ev), size: 'xs', color: THEME.muted }] },
+        { type: 'box', layout: 'vertical', width: '3px', cornerRadius: '2px', flex: 0,
           backgroundColor: CALENDAR_COLORS[ev.calendar] || THEME.faint, contents: [] },
-        { type: 'text', text: `${ev.allDay ? '' : timeLabel_(ev) + '  '}${displayTitle_(ev)}`, size: 'xs', color: THEME.ink, flex: 1 },
+        { type: 'text', text: displayTitle_(ev), size: 'sm', weight: 'bold', color: THEME.ink, flex: 1 },
       ],
     }));
-    if (events.length > 3) lines.push({ type: 'text', text: `+${events.length - 3} more`, size: 'xxs', color: THEME.muted, margin: 'xs' });
-    if (holiday) lines.unshift({ type: 'text', text: holiday.title, size: 'xxs', color: THEME.redday });
-    if (!events.length) lines.push({ type: 'text', text: 'Free', size: 'xs', color: THEME.faint });
+    if (events.length > 3) lines.push({ type: 'text', text: `+${events.length - 3} more`, size: 'xs', color: THEME.muted });
+    if (holiday) lines.unshift({ type: 'text', text: holiday.title, size: 'xs', color: THEME.redday, wrap: true });
+    if (!events.length) lines.push({ type: 'text', text: 'Free', size: 'sm', color: THEME.faint });
 
-    const dayColor = isRedDay ? THEME.redday : THEME.workday;
-    const contents = [
-      {
-        type: 'box', layout: 'vertical', width: '40px', flex: 0,
-        contents: [
-          { type: 'text', text: Utilities.formatDate(keyToDate_(key), TZ, 'EEE').toUpperCase(), size: 'xxs', weight: 'bold', color: dayColor },
-          { type: 'text', text: Utilities.formatDate(keyToDate_(key), TZ, 'd'), size: 'lg', weight: 'bold', color: isToday ? dayColor : THEME.ink },
-        ],
-      },
-      { type: 'box', layout: 'vertical', flex: 1, spacing: 'xs', paddingTop: '2px', contents: lines },
-    ];
-
-    // Rain icon only when rain is likely, so it stands out.
+    // Rain only when it's likely, so it stands out.
     const d = daily ? daily.time.indexOf(key) : -1;
     const rain = d >= 0 ? daily.precipitation_probability_max[d] : null;
-    if (rain != null && rain >= 50) {
-      contents.push({
-        type: 'box', layout: 'vertical', flex: 0, alignItems: 'center', width: '32px',
-        contents: [
-          { type: 'image', url: iconUrl_('cloud-with-rain'), size: '18px', aspectRatio: '1:1' },
-          { type: 'text', text: `${rain}%`, size: 'xxs', color: THEME.muted, align: 'center' },
-        ],
-      });
-    }
+    if (rain != null && rain >= 50) lines.push({ type: 'text', text: `Rain ${rain}%`, size: 'xs', color: THEME.workday });
 
-    if (i > 0) rows.push({ type: 'separator', margin: 'md', color: THEME.line });
+    if (i > 0) rows.push({ type: 'separator', color: THEME.line });
     rows.push({
-      type: 'box', layout: 'horizontal', spacing: 'md', margin: i > 0 ? 'md' : 'none', contents,
+      type: 'box', layout: 'horizontal', spacing: 'md', paddingAll: '14px', paddingStart: '20px', paddingEnd: '20px',
+      backgroundColor: isToday ? '#F5F8FF' : '#FFFFFF',
       action: { type: 'message', label: 'Open day', text: key },
+      contents: [
+        { type: 'box', layout: 'vertical', width: '40px', flex: 0, contents: [
+          { type: 'text', text: Utilities.formatDate(keyToDate_(key), TZ, 'EEE').toUpperCase(), size: 'xxs', weight: 'bold', color: isRedDay ? THEME.redday : THEME.muted },
+          { type: 'text', text: Utilities.formatDate(keyToDate_(key), TZ, 'd'), size: 'lg', weight: 'bold', color: isToday ? THEME.workday : (isRedDay ? THEME.redday : THEME.ink) },
+        ] },
+        { type: 'box', layout: 'vertical', flex: 1, spacing: 'sm', paddingTop: '2px', contents: lines },
+      ],
     });
   }
 
@@ -1150,14 +1207,14 @@ function buildWeekMessage(startKey, label) {
     contents: {
       type: 'bubble', size: 'mega',
       header: {
-        type: 'box', layout: 'vertical', paddingAll: '20px', spacing: 'xs', backgroundColor: THEME.workday,
+        type: 'box', layout: 'vertical', paddingAll: '20px', paddingBottom: '16px',
         contents: [
-          { type: 'text', text: label, size: 'xs', weight: 'bold', color: '#FFFFFFB3' },
-          { type: 'text', text: range, size: 'xl', weight: 'bold', color: '#FFFFFF' },
-          { type: 'text', text: `${total} event${total === 1 ? '' : 's'} · tap a day for details`, size: 'sm', color: '#FFFFFFE6', margin: 'sm' },
+          { type: 'text', text: range, size: 'lg', weight: 'bold', color: THEME.ink },
+          { type: 'text', text: `${label} · ${total} event${total === 1 ? '' : 's'} · tap a day for details`, size: 'sm', color: THEME.muted, wrap: true, margin: 'sm' },
         ],
       },
-      body: { type: 'box', layout: 'vertical', paddingAll: '20px', contents: rows },
+      body: { type: 'box', layout: 'vertical', paddingAll: '0px', contents: rows },
+      styles: { body: { separator: true, separatorColor: THEME.line } },
     },
   };
 }

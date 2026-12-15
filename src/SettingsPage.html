@@ -624,6 +624,12 @@ window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); 
 
 function spy() {
   const links = [...document.querySelectorAll('.tabs a')];
+  // The page runs inside Google's frame with <base target="_top">, so a plain #link would open a broken new page.
+  links.forEach(a => a.addEventListener('click', e => {
+    e.preventDefault();
+    const to = document.getElementById(a.getAttribute('href').slice(1));
+    if (to) to.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }));
   const obs = new IntersectionObserver(entries => entries.forEach(en => {
     if (en.isIntersecting) links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + en.target.id));
   }), { rootMargin: '-25% 0px -65% 0px' });

@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<style>
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  a { color: inherit; }
+
+  
+  .search { display: flex; gap: 8px; margin-top: 12px; }
+  .search .box { flex: 1; position: relative; }
+  .search input { width: 100%; height: 42px; border: 1px solid var(--rule-2); border-radius: 11px; background: var(--sheet); padding: 0 12px 0 36px; font-size: 16px; }
+  .search .box svg { position: absolute; left: 12px; top: 13px; width: 16px; height: 16px; }
+  .search .ask { height: 42px; border: 0; border-radius: 11px; background: var(--ink); color: #fff; padding: 0 14px; font-weight: 500; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
+  .search .ask:disabled { opacity: .55; }
+  .chips { display: flex; gap: 6px; margin-top: 10px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { border: 1px solid var(--rule-2); background: var(--sheet); border-radius: 18px; padding: 4px 12px; font-size: 13px; white-space: nowrap; color: var(--ink-2); }
+  .chip b { font-weight: 500; color: var(--ink-3); margin-left: 3px; }
+  .chip.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .chip.on b { color: #BDB9AE; }
+
+  main { max-width: 1080px; margin: 0 auto; padding: 18px 32px 80px; }
+  .note { background: var(--accent-wash); color: var(--accent-ink); border-radius: 11px; padding: 10px 14px; font-size: 14px; margin-bottom: 14px; display: flex; justify-content: space-between; gap: 10px; }
+  .note button { border: 0; background: none; color: inherit; text-decoration: underline; padding: 0; }
+  .group { font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); margin: 18px 2px 8px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+  .file { display: flex; gap: 12px; text-align: left; border: 1px solid var(--rule); background: var(--sheet); border-radius: 14px; padding: 12px; width: 100%; min-width: 0; transition: border-color .15s, transform .15s; }
+  .file:hover { border-color: var(--rule-2); }
+  .file:active { transform: scale(.99); }
+  .file.deleted { opacity: .55; }
+  .thumb { width: 56px; height: 68px; border-radius: 8px; flex: none; position: relative; overflow: hidden; display: grid; place-items: center; font-size: 11px; font-weight: 600; color: #fff; letter-spacing: .03em; }
+  .thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #fff; }
+  .meta { min-width: 0; flex: 1; }
+  .meta b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-weight: 500; line-height: 1.35; }
+  .meta .sub { font-size: 12px; color: var(--ink-3); margin-top: 3px; }
+  .meta .sum { font-size: 13px; color: var(--ink-2); margin-top: 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 6px; margin-right: 4px; }
+  .empty { text-align: center; color: var(--ink-3); padding: 60px 20px; }
+  .more { display: block; margin: 16px auto 0; border: 1px solid var(--rule-2); background: var(--sheet); border-radius: 10px; padding: 8px 16px; }
+  .foot { text-align: center; font-size: 13px; color: var(--ink-3); margin-top: 28px; }
+  .foot a { color: var(--ink-2); }
+
+  /* detail sheet */
+  .veil { position: fixed; inset: 0; z-index: 30; background: rgba(20,21,24,.38); display: flex; align-items: flex-end; justify-content: center; opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .veil.show { opacity: 1; pointer-events: auto; }
+  .sheet { background: var(--sheet); width: 100%; max-width: 560px; border-radius: 18px 18px 0 0; padding: 18px 20px calc(26px + env(safe-area-inset-bottom)); max-height: 92%; overflow-y: auto; transform: translateY(30px); transition: transform .25s cubic-bezier(.2,.9,.25,1); }
+  .veil.show .sheet { transform: none; }
+  @media (min-width: 640px) { .veil { align-items: center; } .sheet { border-radius: 18px; } }
+  .head { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 14px; }
+  .head .thumb { width: 72px; height: 88px; }
+  .head h2 { margin: 0; font-size: 18px; line-height: 1.3; flex: 1; }
+  .head .x { border: 0; background: none; font-size: 24px; color: var(--ink-3); line-height: 1; padding: 0 2px; }
+  .open { display: flex; align-items: center; justify-content: center; gap: 8px; height: 46px; border-radius: 12px; background: var(--ink); color: #fff; text-decoration: none; font-weight: 600; margin-bottom: 16px; }
+  .facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 14px; margin-bottom: 16px; }
+  .facts dt { color: var(--ink-3); } .facts dd { margin: 0; word-break: break-word; }
+  .f { display: grid; gap: 4px; margin-bottom: 12px; }
+  .f label { font-size: 13px; color: var(--ink-2); font-weight: 500; }
+  .f input, .f select, .f textarea { border: 1px solid var(--rule-2); border-radius: 10px; background: #fff; padding: 9px 12px; width: 100%; min-height: 42px; font-size: 16px; }
+  .f textarea { min-height: 90px; resize: vertical; font-size: 15px; }
+  .frow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+  .frow > * { min-width: 0; }
+  .acts { display: flex; gap: 10px; margin-top: 6px; }
+  .btn { height: 44px; border-radius: 11px; border: 1px solid var(--rule-2); background: var(--sheet); padding: 0 16px; font-weight: 500; }
+  .btn.go { background: var(--ink); color: #fff; border-color: var(--ink); flex: 1; }
+  .btn.del { color: var(--over); }
+  .btn:disabled { opacity: .5; }
+  .err { color: var(--over); font-size: 14px; min-height: 20px; margin-top: 8px; }
+  .toast { position: fixed; left: 50%; bottom: calc(var(--tabbar) + 24px); transform: translate(-50%, 20px); background: var(--ink); color: #fff; border-radius: 10px; padding: 10px 16px; font-size: 14px; z-index: 40; opacity: 0; transition: .2s; pointer-events: none; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .loading { display: grid; place-items: center; height: 70vh; color: var(--ink-3); }
+  @media (max-width: 760px) { main { padding: 14px 16px 60px; } }
+  @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } .search .ask span { display: none; } }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<?!= shell ?>
+<div id="app"><div class="loading">Loading files…</div></div>
+<div class="veil" id="veil"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const KEY = '<?= key ?>';
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function call(fn, ...args) {
+  return new Promise((ok, bad) => google.script.run.withSuccessHandler(ok).withFailureHandler(e => bad(e && e.message ? e.message : String(e)))[fn](KEY, ...args));
+}
+
+let D = null, FILES = [];
+let q = '', kind = '', showDeleted = false, shown = 60;
+let ask = null; // { query, ids, note } after an AI search
+
+// One colour per format family, for the thumbnail tile.
+const FORMAT_COLORS = [
+  [/PDF/, '#C8433A'], [/DOCX?|ODT|RTF|PAGES/, '#2F5BEA'], [/XLSX?|CSV|ODS|NUMBERS/, '#2B8A57'], [/PPTX?|KEY|ODP/, '#D9772B'],
+  [/JPE?G|PNG|HEIC|GIF|WEBP/, '#7A5AD6'], [/MP4|MOV|M4V|AVI|WEBM/, '#1F2937'], [/MP3|M4A|WAV|AAC|OGG/, '#B2386E'],
+];
+const formatColor = f => (FORMAT_COLORS.find(([re]) => re.test(f)) || [, '#8C887E'])[1];
+const isImage = f => /JPE?G|PNG|HEIC|GIF|WEBP/.test(f);
+const KIND_TINT = { Contract: '#E9EEFD', Receipt: '#E6F2EA', Invoice: '#E6F2EA', 'Bank slip': '#E6F2EA', Certificate: '#FBF0DC', 'ID document': '#FBF0DC',
+  Medical: '#F9E9E6', 'Lab report': '#F9E9E6', Insurance: '#EFE9FB', Slide: '#FCEEDF', Paper: '#ECEAE4' };
+const kindTag = k => `<span class="tag" style="background:${KIND_TINT[k] || '#ECEAE4'};color:var(--ink-2)">${esc(k)}</span>`;
+
+function thumb(f, big) {
+  // Drive's thumbnail shows when you're signed in to Google in this browser; otherwise the coloured tile stays.
+  const img = f.fileId ? `<img src="https://drive.google.com/thumbnail?id=${encodeURIComponent(f.fileId)}&sz=w${big ? 300 : 200}" alt="" loading="lazy" onerror="this.remove()">` : '';
+  return `<span class="thumb" style="background:${formatColor(f.format)}">${esc(f.format.slice(0, 4) || 'FILE')}${img}</span>`;
+}
+
+const dayKey = s => String(s).slice(0, 10);
+function groupName(f) {
+  const d = dayKey(f.saved), t = D.today;
+  if (d === t) return 'Today';
+  const diff = (new Date(t) - new Date(d)) / 864e5;
+  if (diff <= 7) return 'This week';
+  if (d.slice(0, 7) === t.slice(0, 7)) return 'Earlier this month';
+  const dt = new Date(d + 'T00:00:00');
+  return dt.toLocaleDateString('en-GB', { month: 'long', year: dt.getFullYear() === new Date(t).getFullYear() ? undefined : 'numeric' });
+}
+const prettyDate = s => s ? new Date(dayKey(s) + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+
+function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2200); }
+
+function visible() {
+  let list = FILES.filter(f => showDeleted ? f.status === 'deleted' : f.status !== 'deleted');
+  if (ask) {
+    const order = new Map(ask.ids.map((id, i) => [id, i]));
+    return list.filter(f => order.has(f.id)).sort((a, b) => order.get(a.id) - order.get(b.id));
+  }
+  if (kind) list = list.filter(f => f.kind === kind);
+  const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length) list = list.filter(f => { const hay = `${f.title} ${f.original} ${f.kind} ${f.keywords} ${f.summary} ${f.format}`.toLowerCase(); return words.every(w => hay.includes(w)); });
+  return list;
+}
+
+function render() {
+  const live = FILES.filter(f => f.status !== 'deleted');
+  const deleted = FILES.length - live.length;
+  const counts = {};
+  live.forEach(f => counts[f.kind] = (counts[f.kind] || 0) + 1);
+  const kinds = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
+  const list = visible();
+
+  let body = '';
+  if (!FILES.length) body = `<div class="empty"><b>No files yet</b><br>Forward a file or a document photo to the bot in LINE and it shows up here.</div>`;
+  else if (!list.length) body = `<div class="empty">Nothing matches${q ? ` "${esc(q)}"` : ''}.${!ask && q ? '<br><br>Try <b>Ask</b>: it searches by meaning, like the bot does.' : ''}</div>`;
+  else if (ask) body = `<div class="grid">${list.map(card).join('')}</div>`;
+  else {
+    let last = '', html = '';
+    list.slice(0, shown).forEach(f => {
+      const g = groupName(f);
+      if (g !== last) { html += `${last ? '</div>' : ''}<div class="group">${esc(g)}</div><div class="grid">`; last = g; }
+      html += card(f);
+    });
+    body = html + '</div>' + (list.length > shown ? `<button class="more" id="more">Show more (${list.length - shown})</button>` : '');
+  }
+
+  $('#app').innerHTML = `
+  <header class="top"><div class="in solo">
+    <div class="row1">
+      <h1 class="pt">Files</h1>
+      <span class="side">${live.length} file${live.length === 1 ? '' : 's'}</span>
+    </div>
+    <div class="search">
+      <div class="box"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5" fill="none" stroke="#8C887E" stroke-width="1.6"/><path d="M10.5 10.5 14 14" stroke="#8C887E" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <input id="q" type="search" placeholder="Search titles, summaries, keywords" value="${esc(ask ? ask.query : q)}" enterkeyhint="search"></div>
+      <button class="ask" id="ask" title="Search by meaning, like asking the bot"><svg width="15" height="15" viewBox="0 0 16 16"><path d="M8 1.5l1.6 4.2 4.4.3-3.4 2.8 1.1 4.3L8 10.7l-3.7 2.4 1.1-4.3L2 6l4.4-.3z" fill="#fff"/></svg><span>Ask</span></button>
+    </div>
+    <div class="chips">
+      <button class="chip ${!kind && !showDeleted ? 'on' : ''}" data-kind="">All<b>${live.length}</b></button>
+      ${kinds.map(k => `<button class="chip ${kind === k && !showDeleted ? 'on' : ''}" data-kind="${esc(k)}">${esc(k)}<b>${counts[k]}</b></button>`).join('')}
+      ${deleted ? `<button class="chip ${showDeleted ? 'on' : ''}" id="trash">Deleted<b>${deleted}</b></button>` : ''}
+    </div>
+  </div></header>
+  <main>
+    ${ask ? `<div class="note"><span>${esc(ask.note || `${list.length} match${list.length === 1 ? '' : 'es'} for "${ask.query}"`)}</span><button id="clearask">Clear</button></div>` : ''}
+    ${showDeleted && !ask ? `<div class="note"><span>Deleted files stay in Google Drive's trash for 30 days. Open one to restore it.</span></div>` : ''}
+    ${body}
+    <p class="foot">${[D.folderUrl && `<a href="${esc(D.folderUrl)}" target="_blank" rel="noopener">Drive folder</a>`, D.indexUrl && `<a href="${esc(D.indexUrl)}" target="_blank" rel="noopener">Index sheet</a>`,
+      ].filter(Boolean).join(' · ')}</p>
+  </main>`;
+  bind();
+}
+
+function card(f) {
+  const sub = [f.docDate ? prettyDate(f.docDate) : prettyDate(f.saved), f.size].filter(Boolean).join(' · ');
+  return `<button class="file ${f.status === 'deleted' ? 'deleted' : ''}" data-id="${esc(f.id)}">${thumb(f)}
+    <span class="meta"><b>${esc(f.title)}</b><div class="sub">${kindTag(f.kind)}${esc(sub)}</div>${f.summary ? `<div class="sum">${esc(f.summary)}</div>` : ''}</span></button>`;
+}
+
+function bind() {
+  const input = $('#q');
+  input.oninput = () => { if (ask) ask = null; q = input.value; shown = 60; const p = input.selectionStart; render(); const n = $('#q'); n.focus(); n.setSelectionRange(p, p); };
+  input.onkeydown = e => { if (e.key === 'Enter' && input.value.trim() && !visible().length) runAsk(); };
+  $('#ask').onclick = runAsk;
+  document.querySelectorAll('[data-kind]').forEach(b => b.onclick = () => { kind = b.dataset.kind; showDeleted = false; ask = null; render(); });
+  if ($('#trash')) $('#trash').onclick = () => { showDeleted = !showDeleted; kind = ''; ask = null; render(); };
+  if ($('#clearask')) $('#clearask').onclick = () => { ask = null; q = ''; render(); };
+  if ($('#more')) $('#more').onclick = () => { shown += 100; render(); };
+  document.querySelectorAll('[data-id]').forEach(b => b.onclick = () => openFile(FILES.find(f => f.id === b.dataset.id)));
+}
+
+async function runAsk() {
+  const query = $('#q').value.trim();
+  if (!query) { $('#q').focus(); return; }
+  const btn = $('#ask'); btn.disabled = true; btn.lastChild.textContent = 'Asking…';
+  try { const r = await call('filesPageAsk', query); ask = { query, ids: r.ids, note: r.note }; showDeleted = false; kind = ''; render(); }
+  catch (e) { toast(String(e).slice(0, 120)); btn.disabled = false; btn.lastChild.textContent = 'Ask'; }
+}
+
+function openFile(f) {
+  const deleted = f.status === 'deleted';
+  const kinds = D.kinds.includes(f.kind) ? D.kinds : [f.kind, ...D.kinds];
+  $('#sheet').innerHTML = `
+    <div class="head">${thumb(f, true)}<h2>${esc(f.title)}</h2><button class="x" id="close" aria-label="Close">×</button></div>
+    ${deleted ? '' : `<a class="open" href="${esc(f.link)}" target="_blank" rel="noopener">Open in Google Drive</a>`}
+    <dl class="facts">
+      <dt>Kind</dt><dd>${esc(f.kind)}</dd>
+      ${f.docDate ? `<dt>Dated</dt><dd>${prettyDate(f.docDate)}</dd>` : ''}
+      <dt>Saved</dt><dd>${prettyDate(f.saved)}${f.saved.length > 10 ? ', ' + esc(f.saved.slice(11)) : ''}</dd>
+      <dt>File</dt><dd>${esc([f.original, f.format, f.size].filter(Boolean).join(' · '))}</dd>
+      ${f.status && f.status !== 'OK' ? `<dt>Status</dt><dd>${esc(f.status)}</dd>` : ''}
+    </dl>
+    ${deleted ? `<div class="acts"><button class="btn go" id="restore">Restore</button></div>` : `
+    <div class="f"><label for="d-title">Title</label><input id="d-title" value="${esc(f.title)}"></div>
+    <div class="frow">
+      <div class="f"><label for="d-kind">Kind</label><select id="d-kind">${kinds.map(k => `<option ${k === f.kind ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select></div>
+      <div class="f"><label for="d-date">Document date</label><input id="d-date" type="date" value="${esc(f.docDate)}"></div>
+    </div>
+    <div class="f"><label for="d-kw">Keywords <span style="color:var(--ink-3);font-weight:400">(comma separated, help the bot find it)</span></label><input id="d-kw" value="${esc(f.keywords)}"></div>
+    <div class="f"><label for="d-sum">Summary</label><textarea id="d-sum">${esc(f.summary)}</textarea></div>
+    <div class="acts"><button class="btn del" id="del">Delete</button><button class="btn go" id="save">Save</button></div>`}
+    <div class="err" id="err"></div>`;
+  $('#close').onclick = close;
+  $('#veil').onclick = e => { if (e.target.id === 'veil') close(); };
+  const replace = r => { FILES[FILES.findIndex(x => x.id === r.id)] = r; };
+  if (deleted) {
+    $('#restore').onclick = async () => {
+      $('#restore').disabled = true;
+      try { replace(await call('filesPageRestore', f.id)); close(); showDeleted = FILES.some(x => x.status === 'deleted') && showDeleted; render(); toast('Restored'); }
+      catch (e) { $('#err').textContent = e; $('#restore').disabled = false; }
+    };
+  } else {
+    $('#save').onclick = async () => {
+      $('#save').disabled = true; $('#err').textContent = '';
+      try {
+        replace(await call('filesPageSave', f.id, { title: $('#d-title').value, kind: $('#d-kind').value, docDate: $('#d-date').value, keywords: $('#d-kw').value, summary: $('#d-sum').value }));
+        close(); render(); toast('Saved');
+      } catch (e) { $('#err').textContent = e; $('#save').disabled = false; }
+    };
+    $('#del').onclick = async () => {
+      if (!confirm(`Delete "${f.title}"? It goes to Google Drive's trash for 30 days.`)) return;
+      $('#del').disabled = true;
+      try { replace(await call('filesPageDelete', f.id)); close(); render(); toast('Deleted · restore it from "Deleted"'); }
+      catch (e) { $('#err').textContent = e; $('#del').disabled = false; }
+    };
+  }
+  $('#veil').classList.add('show');
+}
+function close() { $('#veil').classList.remove('show'); }
+
+call('filesPageLoad').then(d => { D = d; FILES = d.files; render(); })
+  .catch(e => { $('#app').innerHTML = `<div class="loading" style="text-align:center;padding:20px"><div><b>Can't open the files page</b><br>${esc(e)}</div></div>`; });
+</script>
+</body>
+</html>

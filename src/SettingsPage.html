@@ -3,60 +3,18 @@
 <head>
 <base target="_top">
 <meta charset="utf-8">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Thai:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-  :root {
-    --paper: #F3F0E8;
-    --sheet: #FFFEFB;
-    --ink: #1D1C19;
-    --ink-2: #57544C;
-    --ink-3: #8C887E;
-    --rule: #E5E0D4;
-    --rule-2: #D3CDBF;
-    --accent: #2F5BEA;
-    --accent-ink: #1F43BE;
-    --accent-wash: #E9EEFD;
-    --ok: #2B7A4F;
-    --ok-wash: #E6F2EA;
-    --warn: #B7791F;
-    --bad: #B3392F;
-    --bad-wash: #F9E9E6;
-    --serif: var(--sans);
-    --sans: "IBM Plex Sans", "IBM Plex Sans Thai", system-ui, sans-serif;
-    --mono: "IBM Plex Mono", ui-monospace, monospace;
-    --r: 12px;
-  }
-  * { box-sizing: border-box; }
-  html { -webkit-text-size-adjust: 100%; }
-  /* The page scrolls inside #app, not the window: on phones Google's frame grows to the page's full height,
-     which pushed the save bar below the screen. A fixed-size scroller keeps it in view. */
-  html, body { height: 100%; overflow: hidden; }
-  #app { position: fixed; inset: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; scroll-behavior: smooth; }
-  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.55 var(--sans); -webkit-font-smoothing: antialiased; }
   a { color: var(--accent-ink); text-underline-offset: 2px; }
   button, input, textarea, select { font: inherit; color: inherit; }
   ::selection { background: #D9E2FC; }
 
   /* ---------- frame ---------- */
-  .top { position: sticky; top: 0; z-index: 10; background: rgba(243, 240, 232, .92); backdrop-filter: saturate(1.2) blur(8px); border-bottom: 1px solid var(--rule); }
-  .top .in { max-width: 1180px; margin: 0 auto; padding: 14px 32px; display: flex; align-items: center; gap: 28px; }
-  .mark { display: flex; align-items: center; gap: 10px; font-weight: 600; white-space: nowrap; }
-  .mark i { width: 26px; height: 26px; border-radius: 8px; background: var(--ink); display: grid; place-items: center; }
-  .mark i svg { width: 15px; height: 15px; }
-  .mark span { color: var(--ink-3); font-weight: 400; }
-  .tabs { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
-  .tabs a { padding: 6px 11px; border-radius: 7px; color: var(--ink-2); text-decoration: none; font-size: 14px; white-space: nowrap; }
-  .tabs a:hover { color: var(--ink); background: rgba(0,0,0,.04); }
-  .tabs a.on { color: var(--ink); background: var(--sheet); box-shadow: 0 0 0 1px var(--rule); }
-  .top .meta { margin-left: auto; font-size: 13px; color: var(--ink-3); white-space: nowrap; }
 
-  .grid { max-width: 1180px; margin: 0 auto; padding: 40px 32px 160px; display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 48px; align-items: start; }
-  aside { position: sticky; top: 88px; }
+  .grid { max-width: 1080px; margin: 0 auto; padding: 36px 32px 160px; display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 48px; align-items: start; }
+  aside { position: sticky; top: 120px; }
 
   /* ---------- sections ---------- */
-  section { scroll-margin-top: 84px; margin-bottom: 64px; }
+  section { scroll-margin-top: 110px; margin-bottom: 64px; }
   .eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--ink-3); margin: 0 0 6px; }
   h2 { font: 600 28px/1.2 var(--sans); letter-spacing: -0.02em; margin: 0 0 8px; }
   .lede { color: var(--ink-2); margin: 0 0 22px; max-width: 58ch; }
@@ -118,7 +76,7 @@
   .cal { border-top: 1px solid var(--rule); }
   .cal:first-child { border-top: 0; }
   .cal summary { list-style: none; display: grid; grid-template-columns: 18px 22px minmax(0, 220px) minmax(0, 1fr) 16px; gap: 14px; align-items: center; padding: 12px 22px; cursor: pointer; transition: background .12s; }
-  .cal summary:hover { background: #FBF9F4; }
+  .cal summary:hover { background: var(--tint); }
   .cal summary::-webkit-details-marker { display: none; }
   .cal summary .src { color: var(--ink-3); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .cal summary input[type=text] { border-color: transparent; background: transparent; padding-left: 6px; margin-left: -6px; font-weight: 500; }
@@ -151,7 +109,7 @@
   .atlas { padding: 20px 22px 24px; overflow-x: auto; }
   .atlas table { border-collapse: separate; border-spacing: 0; font-size: 13px; }
   .atlas th { font-weight: 500; color: var(--ink-2); text-align: right; padding: 0 12px 0 0; white-space: nowrap; max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
-  .atlas td { width: 58px; height: 40px; padding: 0; border-left: 1px solid var(--rule); border-bottom: 1px solid var(--rule); background: #FDFCF8; }
+  .atlas td { width: 58px; height: 40px; padding: 0; border-left: 1px solid var(--rule); border-bottom: 1px solid var(--rule); background: var(--tint); }
   .atlas tr:first-child td { border-top: 1px solid var(--rule); }
   .atlas td:last-child { border-right: 1px solid var(--rule); }
   .atlas td.x { background: none; border: 0; }
@@ -186,7 +144,7 @@
   .side-links button:hover { color: var(--ink); text-decoration-color: currentColor; }
 
   /* ---------- save bar ---------- */
-  .savebar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; justify-content: center; pointer-events: none; padding: 0 16px 22px; transform: translateY(120%); transition: transform .28s cubic-bezier(.2, .9, .25, 1); }
+  .savebar { position: fixed; left: 0; right: 0; bottom: var(--tabbar); z-index: 20; display: flex; justify-content: center; pointer-events: none; padding: 0 16px 22px; transform: translateY(120%); transition: transform .28s cubic-bezier(.2, .9, .25, 1); }
   .savebar.show { transform: none; }
   .savebar .in { pointer-events: auto; display: flex; align-items: center; gap: 10px; background: var(--ink); color: #fff; padding: 8px 8px 8px 18px; border-radius: 12px; box-shadow: 0 12px 32px -8px rgba(0,0,0,.35); max-width: 560px; width: 100%; }
   .savebar .msg { flex: 1; font-size: 14px; }
@@ -195,7 +153,7 @@
   .savebar .btn:hover { color: #fff; border-color: #6A675F; }
   .savebar .btn.go { background: #fff; color: var(--ink); border-color: #fff; }
 
-  .loading { max-width: 1180px; margin: 0 auto; padding: 120px 32px; color: var(--ink-3); }
+  .loading { max-width: 1080px; margin: 0 auto; padding: 120px 32px; color: var(--ink-3); }
   .msgpage { max-width: 520px; margin: 18vh auto; padding: 0 24px; }
 
   @media (max-width: 1020px) {
@@ -203,9 +161,7 @@
     aside { position: static; order: -1; display: none; }
   }
   @media (max-width: 720px) {
-    .top .in { padding: 10px 16px; gap: 14px; }
-    .top .meta, .mark span { display: none; }
-    .grid { padding: 28px 14px 150px; }
+    .grid { padding: 24px 16px 140px; }
     h2 { font-size: 25px; }
     .field { grid-template-columns: 1fr; gap: 6px; padding: 14px 16px; }
     .field > label { padding-top: 0; }
@@ -217,10 +173,19 @@
     .place { grid-template-columns: 28px minmax(0, 1fr); }
     .place > div:nth-child(3), .place .more { grid-column: 1 / -1; }
   }
+  @media (max-width: 420px) {
+    .step { grid-template-columns: 24px minmax(0, 1fr); gap: 0 12px; padding-top: 16px; padding-bottom: 16px; }
+    .num { width: 24px; height: 24px; font-size: 12px; }
+    .step h4 { margin-top: 1px; }
+    .row > input { min-width: 0; flex-basis: 100%; }
+    .row > select { flex: 1 1 100%; min-width: 0; max-width: none; }
+    .row > button { flex: 1 1 auto; }
+  }
   @media (prefers-reduced-motion: reduce) { #app { scroll-behavior: auto; } * { transition: none !important; scroll-behavior: auto !important; } }
 </style>
 </head>
 <body>
+<?!= shell ?>
 <div id="app"><div class="loading">Loading settings…</div></div>
 
 <div class="savebar" id="savebar">
@@ -275,11 +240,10 @@ function render() {
   const done = [st.line, st.ai, st.webhook, st.owner, st.triggers && st.budget].filter(Boolean).length;
   $('#app').innerHTML = `
   <header class="top"><div class="in">
-    <div class="mark"><i><svg viewBox="0 0 16 16"><path d="M3 4.5h10M3 8h7M3 11.5h4" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg></i>${esc(S.botName)} <span>Settings</span></div>
+    <div class="row1"><h1 class="pt">Settings</h1><span class="side">${esc(S.timeZone)}</span></div>
     <nav class="tabs">
       <a href="#setup">Setup</a><a href="#you">About you</a><a href="#calendars">Calendars</a><a href="#places">Places</a><a href="#money">Money</a><a href="#bot">AI and timing</a>
     </nav>
-    <div class="meta">${esc(S.timeZone)}</div>
   </div></header>
   <div class="grid">
     <main>
@@ -635,7 +599,11 @@ function spy() {
     if (to) to.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }));
   const obs = new IntersectionObserver(entries => entries.forEach(en => {
-    if (en.isIntersecting) links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + en.target.id));
+    if (!en.isIntersecting) return;
+    links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + en.target.id));
+    // keep the current tab visible when the row is wider than the phone
+    const on = links.find(a => a.classList.contains('on')), row = on && on.parentElement;
+    if (row && row.scrollWidth > row.clientWidth) row.scrollTo({ left: on.offsetLeft - row.offsetLeft - 16, behavior: 'smooth' });
   }), { rootMargin: '-25% 0px -65% 0px' });
   document.querySelectorAll('section').forEach(s => obs.observe(s));
 }

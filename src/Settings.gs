@@ -17,6 +17,8 @@ try { stgApply_(); } catch (e) { console.warn('Settings page values not applied:
 // Lets you send "settings" in LINE to get the link. Works without editing LineSDK.gs: it wraps handleEvent.
 // If this file happens to load before LineSDK.gs, the wrap is skipped and "settings" goes to the AI as before.
 try { stgHookCommand_(); } catch (e) { console.warn('Settings command not added:', e); }
+// Budget and file cards in LINE get a way into the pages. Same wrapping idea: if this file loads first, nothing changes.
+try { stgHookCards_(); } catch (e) { console.warn('Page links on cards not added:', e); }
 
 
 // ======= SAVED VALUES → CONFIG.GS OBJECTS =======
@@ -80,7 +82,7 @@ function stgApply_() {
   }
 }
 
-/** { 'Fluke': 'stay with suar' } → { 'Fluke': title => title includes it } */
+/** { 'Alex': 'stay with alex' } → { 'Alex': title => title includes it } */
 function stgFilters_(v) {
   const out = {};
   Object.keys(v || {}).forEach(cal => {
@@ -136,6 +138,8 @@ function stgGuide_() {
 
 // ======= "settings" IN LINE =======
 const STG_COMMAND = /^\s*(settings?|setup|ตั้งค่า)\s*$/i;
+const STG_BUDGET_COMMAND = /^\s*(dashboard|budget\s*page|แดชบอร์ด|หน้างบ)\s*$/i;
+const STG_FILES_COMMAND = /^\s*(files?\s*page|หน้าไฟล์)\s*$/i;
 
 function stgHookCommand_() {
   if (typeof handleEvent !== 'function' || handleEvent._stg) return;
@@ -151,45 +155,116 @@ function stgHookCommand_() {
 /** Replies with a button that opens the page. Only the owner gets it (doPost already drops everyone else). */
 function stgCommand_(event) {
   const text = event && event.type === 'message' && event.message && event.message.type === 'text' ? event.message.text : '';
-  if (!STG_COMMAND.test(text)) return false;
+  const budget = STG_BUDGET_COMMAND.test(text) && typeof budgetLink === 'function';
+  const files = STG_FILES_COMMAND.test(text) && typeof filesLink === 'function';
+  if (!budget && !files && !STG_COMMAND.test(text)) return false;
   const reply = messages => replyMessage_(event.replyToken, messages);
   const owner = PropertiesService.getScriptProperties().getProperty('LINE_OWNER_USER_ID');
   if (!owner || event.source?.userId !== owner) {
     reply([{ type: 'text', text: 'Set LINE_OWNER_USER_ID first, so only you can open settings.' }]);
     return true;
   }
-  const link = settingsLink();
+  const link = files ? filesLink() : budget ? budgetLink() : settingsLink();
   if (!link) {
     reply([{ type: 'text', text: 'I couldn\'t find the web app address. In Apps Script, run settingsLink() once.' }]);
     return true;
   }
   const url = link + '&openExternalBrowser=1';
+  const label = files ? 'Open files' : budget ? 'Open budget' : 'Open settings';
+  const blurb = (files ? 'Everything you saved, with search.' : budget ? 'Dashboard, entries and categories.'
+    : 'Calendars, places, rules and keys.') + ' The link is private; don\'t forward it.';
   reply([{
-    type: 'flex', altText: 'Open settings',
+    type: 'flex', altText: label,
     contents: { type: 'bubble', size: 'kilo',
       body: { type: 'box', layout: 'vertical', spacing: 'sm', contents: [
-        { type: 'text', text: 'Settings', weight: 'bold', size: 'md' },
-        { type: 'text', text: 'Calendars, places, rules and keys. The link is private; don\'t forward it.', size: 'xs', color: '#6B7280', wrap: true },
+        { type: 'text', text: files ? 'Files' : budget ? 'Budget' : 'Settings', weight: 'bold', size: 'md' },
+        { type: 'text', text: blurb, size: 'xs', color: '#6B7280', wrap: true },
       ] },
       footer: { type: 'box', layout: 'vertical', contents: [
-        { type: 'button', style: 'primary', height: 'sm', action: { type: 'uri', label: 'Open settings', uri: url } },
+        { type: 'button', style: 'primary', height: 'sm', action: { type: 'uri', label, uri: url } },
       ] } },
   }]);
   return true;
 }
 
 
+// ======= LINKS FROM LINE CARDS =======
+/** A page's private address, opened in the phone's browser rather than LINE's. */
+function stgPageUrl_(page) {
+  const base = stgWebAppUrl_();
+  return base ? `${base}?page=${page}&key=${encodeURIComponent(stgKey_())}&openExternalBrowser=1` : '';
+}
+
+function stgWrap_(name, after) {
+  const fn = globalThis[name];
+  if (typeof fn !== 'function' || fn._stg) return;
+  const wrapped = function () {
+    const out = fn.apply(this, arguments);
+    try { after(out); } catch (e) { console.warn(`Page link on ${name}:`, e); }
+    return out;
+  };
+  wrapped._stg = true;
+  globalThis[name] = wrapped;
+}
+
+function stgHookCards_() {
+  // Budget: tapping anywhere on a saved-money card opens the dashboard (the Edit/Undo buttons keep their own actions).
+  const toDashboard = msg => {
+    if (typeof budgetPageLoad !== 'function' || !msg || msg.type !== 'flex') return;
+    const url = stgPageUrl_('budget');
+    const b = msg.contents;
+    if (!url || !b || b.type !== 'bubble' || !b.body) return;
+    b.body.action = { type: 'uri', label: 'Open dashboard', uri: url };
+  };
+  stgWrap_('moneySingleCard_', toDashboard);
+  stgWrap_('moneySavedMessage_', toDashboard);
+
+  // Files: "Open" still opens the file in Google Drive; a small "All files" line opens the files page.
+  stgWrap_('fileCard_', msg => {
+    if (typeof filesPageLoad !== 'function' || !msg || msg.type !== 'flex') return;
+    const url = stgPageUrl_('files');
+    const b = msg.contents;
+    if (!url || !b || !b.body || !Array.isArray(b.body.contents)) return;
+    b.body.contents.push({ type: 'text', text: 'See all files ›', size: 'xs', color: '#3358E0', margin: 'lg',
+      action: { type: 'uri', label: 'All files', uri: url } });
+  });
+  stgWrap_('fileListMessage_', msg => {
+    if (typeof filesPageLoad !== 'function' || !msg || msg.type !== 'flex') return;
+    const url = stgPageUrl_('files');
+    const b = msg.contents;
+    if (!url || !b || b.type !== 'bubble') return;
+    b.footer = { type: 'box', layout: 'horizontal', contents: [
+      { type: 'button', style: 'secondary', height: 'sm', action: { type: 'uri', label: 'All files', uri: url } }] };
+  });
+}
+
+
 // ======= THE PAGE =======
 function doGet(e) {
   const p = (e && e.parameter) || {};
-  if (p.page !== 'settings' || !stgCheckKey_(p.key)) {
+  const pages = { settings: ['SettingsPage', 'Settings'] };
+  if (typeof budgetPageLoad === 'function') pages.budget = ['BudgetPage', 'Budget']; // BudgetData.gs installed
+  if (typeof filesPageLoad === 'function') pages.files = ['FilesPage', 'Files'];     // FilesData.gs installed
+  if (!pages[p.page] || !stgCheckKey_(p.key)) {
     return ContentService.createTextOutput('Not found'); // plain text: nothing here can call the script
   }
-  const t = HtmlService.createTemplateFromFile('SettingsPage');
+  const t = HtmlService.createTemplateFromFile(pages[p.page][0]);
   t.key = p.key;
+  t.shell = stgShell_(p.page, p.key, pages);
   return t.evaluate()
-    .setTitle('Settings')
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+    .setTitle(`${pages[p.page][1]} · ${typeof BOT_NAME === 'string' ? BOT_NAME : 'Bot'}`)
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover');
+}
+
+/** The shared look and menu (Shell.html), with links to every installed page. */
+function stgShell_(page, key, pages) {
+  const base = stgWebAppUrl_();
+  const order = ['budget', 'files', 'settings'];
+  const s = HtmlService.createTemplateFromFile('Shell');
+  s.page = page;
+  s.name = typeof BOT_NAME === 'string' ? BOT_NAME : 'Bot';
+  s.links = order.filter(id => pages[id]).map(id => ({ id, label: pages[id][1], url: `${base}?page=${id}&key=${encodeURIComponent(key)}` }));
+  return s.evaluate().getContent();
 }
 
 /** Run this in the editor: it logs your private link to the settings page. */

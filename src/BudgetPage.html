@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<style>
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* frame */
+  .month { margin-left: auto; display: flex; align-items: center; gap: 2px; }
+  .month button { border: 0; background: none; width: 32px; height: 32px; border-radius: 8px; color: var(--ink-2); font-size: 18px; }
+  .month button:hover { background: rgba(0,0,0,.05); }
+  .month button:disabled { opacity: .3; }
+  .month select { border: 0; background: none; font-weight: 600; padding: 4px 2px; text-align: center; appearance: none; -webkit-appearance: none; }
+  main { max-width: 1080px; margin: 0 auto; padding: 24px 32px 120px; }
+
+  /* cards */
+  .card { background: var(--sheet); border: 1px solid var(--rule); border-radius: 14px; margin-bottom: 16px; }
+  .card > h3 { margin: 0; padding: 16px 20px 0; font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); display: flex; justify-content: space-between; align-items: baseline; }
+  .card > h3 small { text-transform: none; letter-spacing: 0; font-weight: 400; }
+  .pad { padding: 16px 20px 20px; }
+  .empty { color: var(--ink-3); font-size: 14px; padding: 4px 0; }
+
+  /* hero */
+  .hero { padding: 22px 20px 20px; }
+  .hero .lab { font-size: 13px; color: var(--ink-3); }
+  .hero .big { font-size: 38px; font-weight: 600; letter-spacing: -.02em; line-height: 1.15; margin: 2px 0 2px; }
+  .hero .of { color: var(--ink-2); font-size: 14px; }
+  .meter { height: 8px; border-radius: 4px; background: var(--hair); overflow: hidden; margin: 14px 0 6px; position: relative; }
+  .meter b { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--ink); }
+  .meter b.over { background: var(--over); }
+  .meter i { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--accent); border-radius: 1px; }
+  .meterlab { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-3); }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--rule); }
+  .stats > div { padding: 14px 20px; }
+  .stats > div + div { border-left: 1px solid var(--rule); }
+  .stats .lab { font-size: 12px; color: var(--ink-3); }
+  .stats .v { font-size: 18px; font-weight: 600; }
+  .pos { color: var(--in); } .neg { color: var(--over); }
+
+  /* category bars */
+  .cat { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 10px 0; border-top: 1px solid var(--hair); }
+  .cat:first-child { border-top: 0; }
+  .cat .n { font-weight: 500; }
+  .cat .a { text-align: right; font-size: 14px; }
+  .cat .a span { color: var(--ink-3); }
+  .cat .bar { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--hair); overflow: hidden; }
+  .cat .bar b { display: block; height: 100%; border-radius: 3px; background: var(--ink-2); }
+  .cat .bar b.near { background: var(--warn); } .cat .bar b.over { background: var(--over); }
+  .cat .note { grid-column: 1 / -1; font-size: 12px; color: var(--ink-3); }
+  .cat .note.over { color: var(--over); }
+  .catbtn { all: unset; display: contents; cursor: pointer; }
+
+  /* trend */
+  .trend { display: flex; align-items: flex-end; gap: 6px; height: 150px; padding-top: 10px; }
+  .trend button { flex: 1; border: 0; background: none; padding: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px; }
+  .trend .bars { display: flex; align-items: flex-end; gap: 2px; width: 100%; justify-content: center; flex: 1; }
+  .trend .bars i { display: block; width: 42%; max-width: 14px; border-radius: 3px 3px 0 0; min-height: 2px; }
+  .trend .bars i.s { background: var(--ink-2); } .trend .bars i.e { background: #9FCDB2; }
+  .trend .m { font-size: 11px; color: var(--ink-3); }
+  .trend button.on .m { color: var(--ink); font-weight: 600; }
+  .trend button.on .bars i.s { background: var(--ink); }
+  .legend { display: flex; gap: 14px; font-size: 12px; color: var(--ink-3); margin-top: 10px; }
+  .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+
+  .delta { font-size: 12px; font-weight: 500; margin-top: 2px; color: var(--ink-3); }
+  .delta.up { color: var(--over); } .delta.down { color: var(--in); }
+  .delta.inc.up { color: var(--in); } .delta.inc.down { color: var(--over); }
+  .donut { display: grid; grid-template-columns: 150px 1fr; gap: 20px; align-items: center; }
+  .donut svg { width: 150px; height: 150px; }
+  .donut .lg { display: grid; gap: 7px; font-size: 14px; }
+  .donut .lg div { display: grid; grid-template-columns: 10px 1fr auto auto; gap: 8px; align-items: center; }
+  .donut .lg i { width: 10px; height: 10px; border-radius: 3px; }
+  .donut .lg span:last-child { color: var(--ink-3); font-size: 12px; width: 34px; text-align: right; }
+  .chart svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .chart text { font: 11px var(--sans); fill: var(--ink-3); }
+  .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 14px; }
+  .kpis > div { background: var(--tint); border-radius: 10px; padding: 10px 12px; }
+  .kpis .lab { font-size: 12px; color: var(--ink-3); } .kpis .v { font-weight: 600; }
+  .wk { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; align-items: end; height: 110px; }
+  .wk div { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 5px; font-size: 11px; color: var(--ink-3); }
+  .wk b { width: 70%; max-width: 30px; border-radius: 5px 5px 2px 2px; background: var(--accent); opacity: .35; min-height: 3px; }
+  .wk div.hi b { opacity: 1; }
+  .chg .li .t i { font-style: normal; color: var(--ink-3); font-size: 12px; }
+  @media (max-width: 600px) { .donut { grid-template-columns: 1fr; justify-items: center; } .donut .lg { width: 100%; } }
+  .dash { display: grid; gap: 16px; }
+  .dash .card { margin: 0; }
+  @media (min-width: 900px) {
+    .dash { grid-template-columns: 1fr 1fr; align-items: start; }
+    .dash .wide { grid-column: 1 / -1; }
+    .dash .two { display: contents; }
+  }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .list .li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--hair); font-size: 14px; }
+  .list .li:first-child { border-top: 0; }
+  .list .li .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .list .li .t small { color: var(--ink-3); display: block; font-size: 12px; }
+
+  /* entries */
+  .tools { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  .tools input, .tools select { height: 38px; border: 1px solid var(--rule-2); border-radius: 10px; background: var(--sheet); padding: 0 12px; }
+  .tools input { flex: 1; min-width: 160px; }
+  .seg { display: inline-flex; border: 1px solid var(--rule-2); border-radius: 10px; overflow: hidden; background: var(--sheet); }
+  .seg button { border: 0; background: none; padding: 0 12px; height: 36px; color: var(--ink-2); font-size: 14px; }
+  .seg button.on { background: var(--ink); color: #fff; }
+  .day { margin-bottom: 14px; }
+  .dayh { display: flex; justify-content: space-between; font-size: 13px; color: var(--ink-3); padding: 0 4px 6px; }
+  .tx { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border: 0; background: var(--sheet); padding: 12px 16px; border-top: 1px solid var(--hair); }
+  .day .card { overflow: hidden; margin: 0; }
+  .day .card .tx:first-child { border-top: 0; }
+  .tx:hover { background: var(--tint); }
+  .tx .d { flex: 1; min-width: 0; }
+  .tx .d b { font-weight: 500; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tx .d small { color: var(--ink-3); font-size: 13px; }
+  .tx .amt { font-weight: 600; white-space: nowrap; }
+  .tx .dot { width: 8px; height: 8px; border-radius: 4px; flex: none; }
+  .more { display: block; margin: 8px auto 0; border: 1px solid var(--rule-2); background: var(--sheet); border-radius: 10px; padding: 8px 16px; }
+
+  .fab { position: fixed; right: 20px; bottom: calc(var(--tabbar) + 18px); z-index: 20; height: 50px; padding: 0 20px 0 16px; border-radius: 25px; border: 0; background: var(--ink); color: #fff; font-weight: 600; display: flex; align-items: center; gap: 8px; box-shadow: 0 10px 28px -8px rgba(0,0,0,.45); }
+  .fab svg { width: 18px; height: 18px; }
+
+  /* editor sheet */
+  .veil { position: fixed; inset: 0; z-index: 30; background: rgba(20,21,24,.38); display: flex; align-items: flex-end; justify-content: center; opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .veil.show { opacity: 1; pointer-events: auto; }
+  .sheet { background: var(--sheet); width: 100%; max-width: 520px; border-radius: 18px 18px 0 0; padding: 18px 20px calc(26px + env(safe-area-inset-bottom)); max-height: 92%; overflow-y: auto; transform: translateY(30px); transition: transform .25s cubic-bezier(.2,.9,.25,1); }
+  .veil.show .sheet { transform: none; }
+  @media (min-width: 600px) { .veil { align-items: center; } .sheet { border-radius: 18px; } }
+  .sheet h2 { margin: 0 0 14px; font-size: 18px; display: flex; justify-content: space-between; align-items: center; }
+  .sheet h2 button { border: 0; background: none; font-size: 22px; color: var(--ink-3); line-height: 1; }
+  .f { display: grid; gap: 4px; margin-bottom: 12px; }
+  .f label { font-size: 13px; color: var(--ink-2); font-weight: 500; }
+  .f input, .f select, .f textarea { border: 1px solid var(--rule-2); border-radius: 10px; background: #fff; padding: 9px 12px; width: 100%; min-height: 42px; font-size: 16px; }
+  .f .amount { font-size: 26px; font-weight: 600; }
+  .frow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+  .frow > * { min-width: 0; }
+  .acts { display: flex; gap: 10px; margin-top: 6px; }
+  .btn { height: 44px; border-radius: 11px; border: 1px solid var(--rule-2); background: var(--sheet); padding: 0 16px; font-weight: 500; }
+  .btn.go { background: var(--ink); color: #fff; border-color: var(--ink); flex: 1; }
+  .btn.del { color: var(--over); }
+  .btn:disabled { opacity: .5; }
+  .err { color: var(--over); font-size: 14px; min-height: 20px; margin-top: 8px; }
+
+  /* categories */
+  .crow { display: grid; grid-template-columns: 1fr 120px 36px; gap: 8px; align-items: start; padding: 12px 0; border-top: 1px solid var(--hair); }
+  .crow:first-child { border-top: 0; }
+  .crow input, .crow textarea { border: 1px solid var(--rule); border-radius: 9px; background: #fff; padding: 7px 10px; width: 100%; font-size: 15px; }
+  .crow .name { font-weight: 500; }
+  .crow textarea { grid-column: 1 / -1; font-size: 13px; line-height: 1.45; color: var(--ink-2); resize: none; min-height: 36px; overflow: hidden; field-sizing: content; }
+  .crow .x { border: 0; background: none; color: var(--ink-3); font-size: 20px; height: 36px; }
+  .crow .x:hover { color: var(--over); }
+  .add { border: 1px dashed var(--rule-2); background: none; border-radius: 10px; width: 100%; padding: 10px; color: var(--ink-2); margin-top: 6px; }
+  .bar2 { position: fixed; left: 0; right: 0; bottom: var(--tabbar); z-index: 20; padding: 0 16px 20px; display: flex; justify-content: center; pointer-events: none; transform: translateY(130%); transition: transform .25s; }
+  .bar2.show { transform: none; }
+  .bar2 .in { pointer-events: auto; background: var(--ink); color: #fff; border-radius: 12px; padding: 8px 8px 8px 16px; display: flex; gap: 10px; align-items: center; width: 100%; max-width: 520px; box-shadow: 0 12px 32px -8px rgba(0,0,0,.4); }
+  .bar2 .msg { flex: 1; font-size: 14px; }
+  .bar2 .btn { height: 36px; background: #fff; color: var(--ink); border: 0; }
+  .bar2 .btn.ghost { background: none; color: #D9D6CE; }
+
+  .toast { position: fixed; left: 50%; bottom: calc(var(--tabbar) + 86px); transform: translate(-50%, 20px); background: var(--ink); color: #fff; border-radius: 10px; padding: 10px 16px; font-size: 14px; z-index: 40; opacity: 0; transition: .2s; pointer-events: none; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .loading { display: grid; place-items: center; height: 70vh; color: var(--ink-3); }
+  .foot { text-align: center; font-size: 13px; color: var(--ink-3); margin-top: 28px; }
+  .foot a { color: var(--ink-2); }
+
+  @media (max-width: 760px) {
+    main { padding: 18px 16px 110px; }
+  }
+  @media (max-width: 420px) {
+    .delta .vs { display: none; }
+    .hero { padding: 18px 16px 16px; }
+    .hero .big { font-size: 32px; }
+    .stats > div { padding: 12px; }
+    .stats .v { font-size: 15px; }
+    .kpis { gap: 8px; }
+    .kpis > div { padding: 8px 10px; }
+    .kpis .lab { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .kpis .v { font-size: 14px; }
+    .kpis .delta { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .card > h3 { padding: 14px 16px 0; }
+    .card > h3 small { display: none; }
+    .pad { padding: 12px 16px 16px; }
+    .fab { height: 46px; padding: 0 16px 0 13px; right: 14px; }
+    .tools .seg button { padding: 0 9px; }
+    .sheet { padding: 16px 16px calc(20px + env(safe-area-inset-bottom)); }
+  }
+  @media (max-width: 760px) {
+    .stats > div { padding: 12px 14px; }
+    .two { grid-template-columns: 1fr; gap: 0; }
+    .hero .big { font-size: 34px; }
+    .stats .v { font-size: 16px; }
+    .crow { grid-template-columns: minmax(0, 1fr) 84px 28px; gap: 6px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<?!= shell ?>
+<div id="app"><div class="loading">Loading budget…</div></div>
+<div class="veil" id="veil"><div class="sheet" id="sheet"></div></div>
+<div class="bar2" id="catbar"><div class="in"><span class="msg" id="catmsg">Unsaved changes</span><button class="btn ghost" id="catundo">Discard</button><button class="btn" id="catsave">Save</button></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const KEY = '<?= key ?>';
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function call(fn, ...args) {
+  return new Promise((ok, bad) => google.script.run.withSuccessHandler(ok).withFailureHandler(e => bad(e && e.message ? e.message : String(e)))[fn](KEY, ...args));
+}
+
+let D = null;            // everything from the server
+let TX = [];             // [{ id, date, time, type, amount, category, description, clinic, note }]
+let view = 'overview';
+let period = '';         // 'yyyy-MM' or 'yyyy' (whole year)
+let filter = { q: '', type: 'All', cat: '' };
+let shown = 60;
+let cats = [];           // editable copy for the Categories tab
+let catsDirty = false;
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const money = (n, sign = true) => (n < 0 ? '−' : '') + (sign ? D.sign : '') + Math.abs(n).toLocaleString('en-US', { maximumFractionDigits: Math.abs(n) % 1 ? 2 : 0 });
+const short = n => { const a = Math.abs(n); return a >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : a >= 1e4 ? Math.round(n / 1e3) + 'k' : a >= 1e3 ? (n / 1e3).toFixed(1) + 'k' : String(Math.round(n)); };
+const isYear = () => period.length === 4;
+const inPeriod = t => t.date.startsWith(period);
+const PALETTE = ['#2F5BEA', '#E0703A', '#2B9A6B', '#C9468F', '#D9A520', '#6C5CE0', '#2A9FC2', '#9C6B3F'];
+const catColor = name => { const i = D.categories.filter(c => c.type === 'Expense').findIndex(c => c.name === name);
+  if (i >= 0) return PALETTE[i % PALETTE.length]; let h = 0; for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 360; return `hsl(${h} 45% 52%)`; };
+const prevPeriod = p => { if (p.length === 4) return String(+p - 1); const d = new Date(+p.slice(0, 4), +p.slice(5) - 2, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
+function deltaHtml(now, before, income) {
+  if (!before) return '<div class="delta">&nbsp;</div>';
+  const pct = Math.round((now - before) / before * 100);
+  if (pct === 0) return '<div class="delta">same as before</div>';
+  return `<div class="delta ${income ? 'inc ' : ''}${pct > 0 ? 'up' : 'down'}">${pct > 0 ? '▲' : '▼'} ${Math.abs(pct)}%<span class="vs"> vs ${isYear() ? 'last year' : 'last month'}</span></div>`;
+}
+const dayLabel = k => { const d = new Date(k + 'T00:00:00'); const diff = Math.round((new Date(D.today + 'T00:00:00') - d) / 864e5);
+  return diff === 0 ? 'Today' : diff === 1 ? 'Yesterday' : d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }); };
+
+function toast(text) { const t = $('#toast'); t.textContent = text; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2200); }
+
+// ---------- frame ----------
+function periods() {
+  const set = new Set([D.today.slice(0, 7)]);
+  TX.forEach(t => set.add(t.date.slice(0, 7)));
+  const months = [...set].sort();
+  const years = [...new Set(months.map(m => m.slice(0, 4)))];
+  const out = [];
+  years.forEach(y => { out.push(y); months.filter(m => m.startsWith(y)).forEach(m => out.push(m)); });
+  return out;
+}
+const periodName = p => p.length === 4 ? `${p} · whole year` : `${MONTHS[+p.slice(5) - 1]} ${p.slice(0, 4)}`;
+
+function render() {
+  const list = periods();
+  const months = list.filter(p => p.length === 7);
+  const i = months.indexOf(period);
+  $('#app').innerHTML = `
+  <header class="top"><div class="in">
+    <div class="row1">
+      <h1 class="pt">Budget</h1>
+      <div class="month">
+        <button id="prev" aria-label="Previous month" ${isYear() || i <= 0 ? 'disabled' : ''}>‹</button>
+        <select id="period">${list.slice().reverse().map(p => `<option value="${p}" ${p === period ? 'selected' : ''}>${periodName(p)}</option>`).join('')}</select>
+        <button id="next" aria-label="Next month" ${isYear() || i >= months.length - 1 ? 'disabled' : ''}>›</button>
+      </div>
+    </div>
+    <nav class="tabs">
+      ${[['overview', 'Overview'], ['entries', 'Entries'], ['categories', 'Categories']].map(([k, l]) => `<button data-view="${k}" class="${view === k ? 'on' : ''}">${l}</button>`).join('')}
+    </nav>
+  </div></header>
+  <main>${view === 'overview' ? overview() : view === 'entries' ? entries() : categoriesView()}
+    <p class="foot"><a href="${esc(D.sheetUrl)}" target="_blank" rel="noopener">Open the budget sheet</a></p>
+  </main>
+  ${view !== 'categories' ? `<button class="fab" id="add"><svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>Add</button>` : ''}`;
+  bind(months, i);
+}
+
+function bind(months, i) {
+  $('#period').onchange = e => { period = e.target.value; shown = 60; render(); };
+  $('#prev').onclick = () => { period = months[i - 1]; render(); };
+  $('#next').onclick = () => { period = months[i + 1]; render(); };
+  document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => {
+    if (view === 'categories' && catsDirty && !confirm('Leave without saving your category changes?')) return;
+    if (view === 'categories' && catsDirty) discardCats();
+    view = b.dataset.view; $('#app').scrollTop = 0; render();
+  });
+  if ($('#add')) $('#add').onclick = () => openEditor(null);
+  document.querySelectorAll('[data-tx]').forEach(b => b.onclick = () => openEditor(TX.find(t => t.id === b.dataset.tx)));
+  document.querySelectorAll('[data-month]').forEach(b => b.onclick = () => { period = b.dataset.month; render(); });
+  document.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { filter = { q: '', type: 'Expense', cat: b.dataset.cat }; view = 'entries'; $('#app').scrollTop = 0; render(); });
+  if (view === 'entries') bindEntries();
+  if (view === 'categories') bindCats();
+}
+
+// ---------- overview ----------
+function overview() {
+  const tx = TX.filter(inPeriod);
+  const spent = tx.filter(t => t.type === 'Expense').reduce((a, t) => a + t.amount, 0);
+  const income = tx.filter(t => t.type === 'Income').reduce((a, t) => a + t.amount, 0);
+  const expCats = D.categories.filter(c => c.type === 'Expense');
+  const mult = isYear() ? 12 : 1;
+  const budget = expCats.reduce((a, c) => a + (Number(c.budget) || 0), 0) * mult;
+  const saved = income - spent;
+  const prev = TX.filter(t => t.date.startsWith(prevPeriod(period)));
+  const pSpent = prev.filter(t => t.type === 'Expense').reduce((a, t) => a + t.amount, 0);
+  const pIncome = prev.filter(t => t.type === 'Income').reduce((a, t) => a + t.amount, 0);
+
+  // How far through the period we are, for the "where you should be" tick and the daily allowance.
+  const now = new Date(D.today + 'T00:00:00');
+  let through = 1, daysLeft = 0;
+  if (!isYear() && period === D.today.slice(0, 7)) {
+    const dim = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    through = now.getDate() / dim; daysLeft = dim - now.getDate() + 1;
+  } else if (isYear() && period === D.today.slice(0, 4)) {
+    const start = new Date(now.getFullYear(), 0, 1), end = new Date(now.getFullYear() + 1, 0, 1);
+    through = (now - start) / (end - start);
+  } else if (period > D.today) through = 0;
+
+  const pct = budget ? Math.min(spent / budget, 1) : 0;
+  const left = budget - spent;
+  let note = budget ? (left >= 0 ? `${money(left)} left` : `${money(-left)} over budget`) : 'Set monthly budgets in Categories';
+  if (daysLeft && left > 0) note += ` · about ${money(Math.floor(left / daysLeft))} a day for ${daysLeft} day${daysLeft === 1 ? '' : 's'}`;
+
+  // Category rows: budgeted ones first by % used, then unbudgeted spending.
+  const byCat = {};
+  tx.filter(t => t.type === 'Expense').forEach(t => byCat[t.category] = (byCat[t.category] || 0) + t.amount);
+  const rows = expCats.map(c => ({ name: c.name, budget: (Number(c.budget) || 0) * mult, spent: byCat[c.name] || 0 }));
+  Object.keys(byCat).filter(n => !expCats.some(c => c.name === n)).forEach(n => rows.push({ name: n, budget: 0, spent: byCat[n] }));
+  rows.sort((a, b) => (b.budget ? b.spent / b.budget : -1) - (a.budget ? a.spent / a.budget : -1) || b.spent - a.spent);
+  const catRows = rows.filter(r => r.spent || r.budget).map(r => {
+    const u = r.budget ? r.spent / r.budget : 0;
+    const cls = !r.budget ? '' : u > 1 ? 'over' : u > Math.max(through, .85) ? 'near' : '';
+    const noteText = !r.budget ? 'No budget' : u > 1 ? `${money(r.spent - r.budget)} over` : `${money(r.budget - r.spent)} left`;
+    return `<button class="catbtn" data-cat="${esc(r.name)}"><div class="cat">
+      <div class="n">${esc(r.name)}</div>
+      <div class="a num">${money(r.spent)}${r.budget ? ` <span>/ ${short(r.budget)}</span>` : ''}</div>
+      ${r.budget ? `<div class="bar"><b class="${cls}" style="width:${Math.min(u, 1) * 100}%"></b></div>` : ''}
+      <div class="note ${cls === 'over' ? 'over' : ''}">${noteText}</div>
+    </div></button>`;
+  }).join('');
+
+  // 12 months ending at the selected month (or the year).
+  const end = isYear() ? `${period}-12` : period;
+  const trendMonths = Array.from({ length: 12 }, (_, k) => { const d = new Date(+end.slice(0, 4), +end.slice(5) - 1 - 11 + k, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; });
+  const tot = m => { let s = 0, e = 0; TX.forEach(t => { if (t.date.startsWith(m)) t.type === 'Expense' ? s += t.amount : e += t.amount; }); return { s, e }; };
+  const trend = trendMonths.map(m => Object.assign({ m }, tot(m)));
+  const peak = Math.max(1, ...trend.map(t => Math.max(t.s, t.e)));
+  const trendHtml = trend.map(t => `<button data-month="${t.m}" class="${t.m === period ? 'on' : ''}" title="${periodName(t.m)}: spent ${money(t.s)}, income ${money(t.e)}">
+      <span class="bars"><i class="s" style="height:${t.s / peak * 100}%"></i><i class="e" style="height:${t.e / peak * 100}%"></i></span>
+      <span class="m">${MONTHS[+t.m.slice(5) - 1].slice(0, 1)}${t.m.slice(5) === '01' ? `<br>${t.m.slice(2, 4)}` : ''}</span></button>`).join('');
+
+  const payers = {};
+  tx.filter(t => t.type === 'Income').forEach(t => { const k = t.clinic || t.category; payers[k] = (payers[k] || 0) + t.amount; });
+  const payerRows = Object.entries(payers).sort((a, b) => b[1] - a[1]).slice(0, 8)
+    .map(([n, v]) => `<div class="li"><span class="t">${esc(n)}</span><b class="num pos">${money(v)}</b></div>`).join('');
+  const biggest = tx.filter(t => t.type === 'Expense').sort((a, b) => b.amount - a.amount).slice(0, 6)
+    .map(t => `<button class="catbtn" data-tx="${t.id}"><div class="li"><span class="t">${esc(t.description || t.category)}<small>${esc(t.category)} · ${dayLabel(t.date)}</small></span><b class="num">${money(t.amount)}</b></div></button>`).join('');
+
+  return `
+  <div class="card">
+    <div class="hero">
+      <div class="lab">Spent ${isYear() ? 'in ' + period : periodName(period).startsWith(MONTHS[now.getMonth()]) && period === D.today.slice(0, 7) ? 'this month' : 'in ' + periodName(period)}</div>
+      <div class="big num">${money(spent)}</div>
+      <div class="of">${budget ? `of ${money(budget)} budget` : '&nbsp;'}</div>
+      ${budget ? `<div class="meter"><b class="${spent > budget ? 'over' : ''}" style="width:${pct * 100}%"></b>${through > 0 && through < 1 ? `<i style="left:${through * 100}%" title="Where you'd be spending evenly"></i>` : ''}</div>` : ''}
+      <div class="meterlab"><span class="${left < 0 ? 'neg' : ''}">${note}</span></div>
+    </div>
+    <div class="stats">
+      <div><div class="lab">Income</div><div class="v num pos">${money(income)}</div>${deltaHtml(income, pIncome, true)}</div>
+      <div><div class="lab">${saved >= 0 ? 'Saved' : 'Overspent'}</div><div class="v num ${saved >= 0 ? '' : 'neg'}">${money(Math.abs(saved))}</div><div class="delta">${income ? Math.round(saved / income * 100) + '% of income' : '&nbsp;'}</div></div>
+      <div><div class="lab">Spent</div><div class="v num">${money(spent)}</div>${deltaHtml(spent, pSpent, false)}</div>
+    </div>
+  </div>
+
+  <div class="dash">
+  ${paceCard(tx, budget, spent)}
+  ${donutCard(byCat, spent)}
+  ${changeCard(tx, prev)}
+  ${weekdayCard(tx)}
+
+  <div class="card"><h3>Budget by category <small>tap one to see its entries</small></h3><div class="pad">${catRows || '<div class="empty">Nothing spent yet.</div>'}</div></div>
+
+  <div class="card"><h3>Last 12 months <small>tap a month</small></h3><div class="pad">
+    <div class="trend">${trendHtml}</div>
+    <div class="legend"><span><i style="background:var(--ink-2)"></i>Spent</span><span><i style="background:#9FCDB2"></i>Income</span></div>
+  </div></div>
+
+  <div class="two">
+    <div class="card"><h3>Income by payer</h3><div class="pad list">${payerRows || '<div class="empty">No income recorded.</div>'}</div></div>
+    <div class="card"><h3>Biggest expenses</h3><div class="pad list">${biggest || '<div class="empty">No expenses yet.</div>'}</div></div>
+  </div>
+  </div>`;
+}
+
+// ---------- charts ----------
+/** Spending so far, day by day (or month by month for a year), against an even pace to the budget. */
+function paceCard(tx, budget, spent) {
+  const year = isYear();
+  const n = year ? 12 : new Date(+period.slice(0, 4), +period.slice(5), 0).getDate();
+  const daily = new Array(n).fill(0);
+  tx.filter(t => t.type === 'Expense').forEach(t => { daily[year ? +t.date.slice(5, 7) - 1 : +t.date.slice(8) - 1] += t.amount; });
+  const isNow = year ? period === D.today.slice(0, 4) : period === D.today.slice(0, 7);
+  const upto = isNow ? (year ? +D.today.slice(5, 7) : +D.today.slice(8)) : (period > D.today ? 0 : n);
+  let run = 0; const cum = daily.slice(0, upto).map(v => run += v);
+  const W = (innerWidth >= 900 ? 640 : Math.max(280, Math.min(640, innerWidth - 66))), H = W < 420 ? 170 : 200, L = 8, R = 8, T = 14, B = 26;
+  const top = Math.max(budget || 0, run, 1) * 1.08;
+  const x = i => L + (W - L - R) * (i + 1) / n, y = v => T + (H - T - B) * (1 - v / top);
+  const pts = cum.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`);
+  const area = pts.length ? `M${x(-1)},${y(0)} L${pts.join(' L')} L${x(cum.length - 1)},${y(0)} Z` : '';
+  const line = pts.length ? `M${x(-1)},${y(0)} L${pts.join(' L')}` : '';
+  const over = budget && run > budget;
+  const color = over ? '#B3392F' : '#2F5BEA';
+  // Where you'd land at this pace.
+  const forecast = isNow && upto > 0 ? run / upto * n : null;
+  const ticks = year ? MONTHS.map((m, i) => [i, m.slice(0, 1)]) : [0, 6, 13, 20, n - 1].map(i => [i, String(i + 1)]);
+  const avg = upto ? run / upto : 0;
+  const maxDay = Math.max(0, ...daily);
+  const maxIdx = daily.indexOf(maxDay);
+  return `<div class="card"><h3>Spending pace <small>${year ? 'by month' : 'by day'}</small></h3><div class="pad chart">
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Spending so far against the budget">
+      <defs><linearGradient id="g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".22"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>
+      ${[.25, .5, .75, 1].map(f => `<line x1="${L}" x2="${W - R}" y1="${y(top / 1.08 * f)}" y2="${y(top / 1.08 * f)}" stroke="var(--hair)"/>`).join('')}
+      ${budget ? `<line x1="${x(-1)}" y1="${y(0)}" x2="${x(n - 1)}" y2="${y(budget)}" stroke="#8C887E" stroke-dasharray="4 4" stroke-width="1.5"/>
+        <text x="${W - R}" y="${y(budget) - 6}" text-anchor="end">Budget ${short(budget)}</text>` : ''}
+      ${forecast && forecast > run ? `<line x1="${x(upto - 1)}" y1="${y(run)}" x2="${x(n - 1)}" y2="${y(Math.min(forecast, top))}" stroke="${color}" stroke-dasharray="2 4" stroke-width="2" opacity=".6"/>` : ''}
+      <path d="${area}" fill="url(#g)"/>
+      <path d="${line}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+      ${pts.length ? `<circle cx="${x(cum.length - 1)}" cy="${y(run)}" r="4.5" fill="${color}" stroke="#fff" stroke-width="2"/>` : ''}
+      ${ticks.map(([i, t]) => `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${t}</text>`).join('')}
+    </svg>
+    <div class="kpis">
+      <div><div class="lab">Average a ${year ? 'month' : 'day'}</div><div class="v num">${money(Math.round(avg))}</div></div>
+      <div><div class="lab">Biggest ${year ? 'month' : 'day'}</div><div class="v num">${maxDay ? money(maxDay) : '–'}</div><div class="delta">${maxDay ? (year ? MONTHS[maxIdx] : `${maxIdx + 1} ${MONTHS[+period.slice(5) - 1]}`) : '&nbsp;'}</div></div>
+      <div><div class="lab">${forecast ? 'At this pace' : 'Total'}</div><div class="v num ${forecast && budget && forecast > budget ? 'neg' : ''}">${money(Math.round(forecast || spent))}</div>${forecast && budget ? `<div class="delta">${forecast > budget ? 'over budget' : 'within budget'}</div>` : ''}</div>
+    </div>
+  </div></div>`;
+}
+
+/** Where the money went, as a ring. */
+function donutCard(byCat, spent) {
+  const items = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+  if (!spent) return '';
+  const main = items.slice(0, 6), rest = items.slice(6).reduce((a, [, v]) => a + v, 0);
+  if (rest) main.push(['Other', rest]);
+  const r = 58, c = 2 * Math.PI * r; let off = 0;
+  const col = (n, i) => n === 'Other' ? '#D3D5D9' : PALETTE[i % PALETTE.length];
+  const arcs = main.map(([n, v], i) => {
+    const len = v / spent * c;
+    const seg = `<circle r="${r}" cx="75" cy="75" fill="none" stroke="${col(n, i)}" stroke-width="18" stroke-dasharray="${Math.max(len - 2, 0.1)} ${c}" stroke-dashoffset="${-off}" transform="rotate(-90 75 75)"/>`;
+    off += len; return seg;
+  }).join('');
+  return `<div class="card"><h3>Where it went</h3><div class="pad donut">
+    <svg viewBox="0 0 150 150" role="img" aria-label="Spending by category">${arcs}
+      <text x="75" y="71" text-anchor="middle" style="font:600 17px var(--sans);fill:var(--ink)">${short(spent)}</text>
+      <text x="75" y="89" text-anchor="middle" style="font:11px var(--sans);fill:var(--ink-3)">spent</text></svg>
+    <div class="lg">${main.map(([n, v], i) => `<div><i style="background:${col(n, i)}"></i><span>${esc(n)}</span><b class="num">${money(v)}</b><span>${Math.round(v / spent * 100)}%</span></div>`).join('')}</div>
+  </div></div>`;
+}
+
+/** Categories that moved the most compared with the period before. */
+function changeCard(tx, prev) {
+  const sum = list => { const o = {}; list.filter(t => t.type === 'Expense').forEach(t => o[t.category] = (o[t.category] || 0) + t.amount); return o; };
+  const a = sum(tx), b = sum(prev);
+  if (!Object.keys(b).length) return '';
+  const rows = [...new Set([...Object.keys(a), ...Object.keys(b)])].map(n => ({ n, d: (a[n] || 0) - (b[n] || 0), now: a[n] || 0 }))
+    .filter(r => Math.abs(r.d) >= 1).sort((x, y) => Math.abs(y.d) - Math.abs(x.d)).slice(0, 5);
+  if (!rows.length) return '';
+  const peak = Math.max(...rows.map(r => Math.abs(r.d)));
+  return `<div class="card"><h3>Biggest changes <small>vs ${isYear() ? 'last year' : 'last month'}</small></h3><div class="pad list chg">
+    ${rows.map(r => `<div class="li"><span class="t">${esc(r.n)} <i>${money(r.now)} now</i>
+      <span style="display:block;height:5px;border-radius:3px;margin-top:5px;width:${Math.abs(r.d) / peak * 100}%;background:${r.d > 0 ? 'var(--over)' : 'var(--in)'};opacity:.7"></span></span>
+      <b class="num ${r.d > 0 ? 'neg' : 'pos'}">${r.d > 0 ? '+' : '−'}${money(Math.abs(r.d))}</b></div>`).join('')}
+  </div></div>`;
+}
+
+/** Average spending on each weekday. */
+function weekdayCard(tx) {
+  const exp = tx.filter(t => t.type === 'Expense');
+  if (exp.length < 5) return '';
+  const tot = new Array(7).fill(0), days = new Array(7).fill(0);
+  const seen = new Set();
+  exp.forEach(t => { const w = (new Date(t.date + 'T00:00:00').getDay() + 6) % 7; tot[w] += t.amount; });
+  // Count how many of each weekday the period has had so far.
+  const start = new Date((isYear() ? period + '-01' : period) + '-01T00:00:00');
+  const end = new Date(Math.min(new Date(D.today + 'T00:00:00'), isYear() ? new Date(+period + 1, 0, 0) : new Date(start.getFullYear(), start.getMonth() + 1, 0)));
+  for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) days[(d.getDay() + 6) % 7]++;
+  const avg = tot.map((v, i) => days[i] ? v / days[i] : 0);
+  const peak = Math.max(...avg, 1), top = avg.indexOf(Math.max(...avg));
+  const names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  return `<div class="card"><h3>By weekday <small>average a day · ${names[top]} costs most</small></h3><div class="pad">
+    <div class="wk">${avg.map((v, i) => `<div class="${i === top ? 'hi' : ''}" title="${names[i]}: ${money(Math.round(v))}"><span class="num" style="color:var(--ink-2)">${short(v)}</span><b style="height:${v / peak * 70}%"></b>${names[i].slice(0, 1)}</div>`).join('')}</div>
+  </div></div>`;
+}
+
+// ---------- entries ----------
+function filtered() {
+  const q = filter.q.trim().toLowerCase();
+  return TX.filter(t => inPeriod(t)
+    && (filter.type === 'All' || t.type === filter.type)
+    && (!filter.cat || t.category === filter.cat)
+    && (!q || `${t.description} ${t.category} ${t.clinic} ${t.note} ${t.amount}`.toLowerCase().includes(q)))
+    .sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
+}
+
+function entries() {
+  const list = filtered();
+  const catsUsed = [...new Set(TX.filter(inPeriod).map(t => t.category))].sort();
+  const sumOut = list.filter(t => t.type === 'Expense').reduce((a, t) => a + t.amount, 0);
+  const sumIn = list.filter(t => t.type === 'Income').reduce((a, t) => a + t.amount, 0);
+  const days = [];
+  list.slice(0, shown).forEach(t => { const d = days[days.length - 1]; if (d && d.key === t.date) d.items.push(t); else days.push({ key: t.date, items: [t] }); });
+  return `
+  <div class="tools">
+    <input id="q" type="search" placeholder="Search" value="${esc(filter.q)}">
+    <div class="seg">${['All', 'Expense', 'Income'].map(k => `<button data-type="${k}" class="${filter.type === k ? 'on' : ''}">${k === 'Expense' ? 'Spent' : k}</button>`).join('')}</div>
+    <select id="fcat"><option value="">All categories</option>${catsUsed.map(c => `<option ${c === filter.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
+  </div>
+  <div class="dayh" style="padding-bottom:12px"><span>${list.length} entr${list.length === 1 ? 'y' : 'ies'}</span><span class="num">${sumOut ? 'Spent ' + money(sumOut) : ''}${sumOut && sumIn ? ' · ' : ''}${sumIn ? 'In ' + money(sumIn) : ''}</span></div>
+  ${days.map(d => {
+    const out = d.items.filter(t => t.type === 'Expense').reduce((a, t) => a + t.amount, 0);
+    return `<div class="day"><div class="dayh"><span>${dayLabel(d.key)}</span><span class="num">${out ? money(out) : ''}</span></div>
+      <div class="card">${d.items.map(t => `<button class="tx" data-tx="${t.id}">
+        <span class="dot" style="background:${t.type === 'Income' ? 'var(--in)' : catColor(t.category)}"></span>
+        <span class="d"><b>${esc(t.description || t.category)}</b><small>${esc([t.category, t.clinic, t.time].filter(Boolean).join(' · '))}</small></span>
+        <span class="amt num ${t.type === 'Income' ? 'pos' : ''}">${t.type === 'Income' ? '+' : ''}${money(t.amount)}</span></button>`).join('')}</div></div>`;
+  }).join('') || '<div class="card pad empty">Nothing matches.</div>'}
+  ${list.length > shown ? `<button class="more" id="more">Show more</button>` : ''}`;
+}
+
+function bindEntries() {
+  const q = $('#q');
+  q.oninput = () => { filter.q = q.value; shown = 60; const pos = q.selectionStart; render(); const n = $('#q'); n.focus(); n.setSelectionRange(pos, pos); };
+  document.querySelectorAll('[data-type]').forEach(b => b.onclick = () => { filter.type = b.dataset.type; render(); });
+  $('#fcat').onchange = e => { filter.cat = e.target.value; render(); };
+  if ($('#more')) $('#more').onclick = () => { shown += 100; render(); };
+}
+
+// ---------- editor ----------
+function openEditor(t) {
+  const isNew = !t;
+  const now = new Date();
+  t = t || { type: 'Expense', date: period === D.today.slice(0, 7) || isYear() ? D.today : period + '-01', time: '', amount: '', category: '', description: '', clinic: '', note: '' };
+  const catOptions = type => D.categories.filter(c => c.type === type).map(c => c.name);
+  $('#sheet').innerHTML = `
+    <h2>${isNew ? 'New entry' : 'Edit entry'}<button id="close" aria-label="Close">×</button></h2>
+    <div class="seg" style="margin-bottom:14px">${['Expense', 'Income'].map(k => `<button data-etype="${k}" class="${t.type === k ? 'on' : ''}">${k}</button>`).join('')}</div>
+    <div class="f"><label for="e-amt">Amount (${esc(D.sign)})</label><input id="e-amt" class="amount num" inputmode="decimal" value="${t.amount === '' ? '' : t.amount}" placeholder="0"></div>
+    <div class="f"><label for="e-desc">What</label><input id="e-desc" value="${esc(t.description)}" placeholder="Coffee, rent, salary…"></div>
+    <div class="f"><label for="e-cat">Category</label><select id="e-cat"></select></div>
+    <div class="frow">
+      <div class="f"><label for="e-date">Date</label><input id="e-date" type="date" value="${t.date}"></div>
+      <div class="f"><label for="e-time">Time</label><input id="e-time" type="time" value="${esc(t.time)}"></div>
+    </div>
+    <div class="f" id="payerf"><label for="e-payer">Payer</label><input id="e-payer" list="payers" value="${esc(t.clinic)}"><datalist id="payers">${D.payers.map(p => `<option value="${esc(p)}">`).join('')}</datalist></div>
+    <div class="f"><label for="e-note">Note</label><input id="e-note" value="${esc(t.note)}"></div>
+    <div class="acts">${isNew ? '' : '<button class="btn del" id="del">Delete</button>'}<button class="btn go" id="esave">${isNew ? 'Add' : 'Save'}</button></div>
+    <div class="err" id="eerr"></div>`;
+  let type = t.type;
+  const fillCats = () => {
+    const names = catOptions(type);
+    const cur = names.includes(t.category) || !t.category ? t.category : t.category;
+    $('#e-cat').innerHTML = (cur && !names.includes(cur) ? [cur, ...names] : names).map(n => `<option ${n === cur ? 'selected' : ''}>${esc(n)}</option>`).join('');
+    $('#payerf').style.display = type === 'Income' ? '' : 'none';
+  };
+  fillCats();
+  document.querySelectorAll('[data-etype]').forEach(b => b.onclick = () => {
+    type = b.dataset.etype; t.category = '';
+    document.querySelectorAll('[data-etype]').forEach(x => x.classList.toggle('on', x === b)); fillCats();
+  });
+  $('#close').onclick = closeEditor;
+  $('#veil').onclick = e => { if (e.target.id === 'veil') closeEditor(); };
+  $('#esave').onclick = async () => {
+    const btn = $('#esave'); btn.disabled = true; $('#eerr').textContent = '';
+    const data = { id: isNew ? '' : t.id, type, amount: $('#e-amt').value.replace(/[,\s฿$]/g, ''), description: $('#e-desc').value, category: $('#e-cat').value,
+      date: $('#e-date').value, time: $('#e-time').value, clinic: type === 'Income' ? $('#e-payer').value : '', note: $('#e-note').value };
+    try {
+      const saved = await call('budgetPageSaveTx', data);
+      const row = { id: saved.id, date: saved.date, time: saved.time || '', type: saved.type, amount: Number(saved.amount), category: saved.category,
+        description: saved.description || '', clinic: saved.clinic || '', note: saved.note || '' };
+      if (isNew) TX.push(row); else TX[TX.findIndex(x => x.id === t.id)] = row;
+      if (!D.categories.some(c => c.type === row.type && c.name === row.category)) D.categories.push({ type: row.type, name: row.category, budget: 0, hint: '' });
+      closeEditor(); render(); toast(isNew ? 'Added' : 'Saved');
+    } catch (e) { $('#eerr').textContent = e; btn.disabled = false; }
+  };
+  if (!isNew) $('#del').onclick = async () => {
+    if (!confirm(`Delete ${t.description || t.category}, ${money(t.amount)}?`)) return;
+    $('#del').disabled = true;
+    try { await call('budgetPageDeleteTx', t.id); TX = TX.filter(x => x.id !== t.id); closeEditor(); render(); toast('Deleted'); }
+    catch (e) { $('#eerr').textContent = e; $('#del').disabled = false; }
+  };
+  $('#veil').classList.add('show');
+  if (isNew) setTimeout(() => $('#e-amt').focus(), 250);
+}
+function closeEditor() { $('#veil').classList.remove('show'); }
+
+// ---------- categories ----------
+function discardCats() { cats = JSON.parse(JSON.stringify(D.categories)); catsDirty = false; $('#catbar').classList.remove('show'); }
+
+function categoriesView() {
+  const block = type => {
+    const rows = cats.map((c, i) => [c, i]).filter(([c]) => c.type === type);
+    const total = rows.reduce((a, [c]) => a + (Number(c.budget) || 0), 0);
+    return `<div class="card"><h3>${type === 'Expense' ? 'Spending' : 'Income'}${type === 'Expense' ? ` <small class="num">${money(total)} a month</small>` : ''}</h3><div class="pad">
+      ${rows.map(([c, i]) => `<div class="crow">
+        <input class="name" data-i="${i}" data-k="name" value="${esc(c.name)}" placeholder="Name" aria-label="Category name">
+        ${type === 'Expense' ? `<input class="num" data-i="${i}" data-k="budget" inputmode="numeric" value="${c.budget || ''}" placeholder="No budget" aria-label="Monthly budget">` : '<span></span>'}
+        <button class="x" data-del="${i}" aria-label="Remove ${esc(c.name)}">×</button>
+        <textarea data-i="${i}" data-k="hint" rows="1" placeholder="What goes here (the bot reads this)">${esc(c.hint)}</textarea>
+      </div>`).join('')}
+      <button class="add" data-addcat="${type}">+ Add ${type === 'Expense' ? 'a spending' : 'an income'} category</button>
+    </div></div>`;
+  };
+  return `<p style="margin:0 0 16px;color:var(--ink-2);font-size:14px">Budgets are per month. Renaming a category doesn't rename old entries; they keep the old name.</p>
+    ${block('Expense')}${block('Income')}`;
+}
+
+function bindCats() {
+  const dirty = () => { catsDirty = true; $('#catmsg').textContent = 'Unsaved changes'; $('#catbar').classList.add('show'); };
+  const fit = t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; };
+  document.querySelectorAll('.crow textarea').forEach(t => { fit(t); t.addEventListener('input', () => fit(t)); });
+  document.querySelectorAll('.crow [data-k]').forEach(el => el.oninput = () => {
+    const c = cats[+el.dataset.i]; c[el.dataset.k] = el.dataset.k === 'budget' ? el.value.replace(/[^\d.]/g, '') : el.value; dirty();
+  });
+  document.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
+    const c = cats[+b.dataset.del];
+    const used = TX.filter(t => t.category === c.name && t.type === c.type).length;
+    if (used && !confirm(`${used} entr${used === 1 ? 'y uses' : 'ies use'} "${c.name}". Remove it from the list anyway? The entries stay.`)) return;
+    cats.splice(+b.dataset.del, 1); dirty(); render();
+  });
+  document.querySelectorAll('[data-addcat]').forEach(b => b.onclick = () => {
+    cats.push({ type: b.dataset.addcat, name: '', budget: 0, hint: '' }); dirty(); render();
+    const inputs = document.querySelectorAll('.crow .name'); inputs[inputs.length - 1] && b.dataset.addcat === 'Income' ? inputs[inputs.length - 1].focus() : null;
+  });
+}
+
+$('#catundo').onclick = () => { discardCats(); render(); };
+$('#catsave').onclick = async () => {
+  const btn = $('#catsave'); btn.disabled = true; $('#catmsg').textContent = 'Saving…';
+  try {
+    D.categories = await call('budgetPageSaveCategories', cats.map(c => ({ type: c.type, name: c.name, budget: c.budget, hint: c.hint })));
+    discardCats(); render(); toast('Categories saved');
+  } catch (e) { $('#catmsg').textContent = e; }
+  btn.disabled = false;
+};
+
+call('budgetPageLoad').then(d => {
+  D = d;
+  TX = d.tx.map(r => ({ id: r[0], date: r[1], time: r[2], type: r[3], amount: r[4], category: r[5], description: r[6], clinic: r[7], note: r[8] }));
+  period = d.today.slice(0, 7);
+  cats = JSON.parse(JSON.stringify(d.categories));
+  render();
+}).catch(e => { $('#app').innerHTML = `<div class="loading" style="text-align:center;padding:20px"><div><b>Can't open the budget page</b><br>${esc(e)}</div></div>`; });
+</script>
+</body>
+</html>

@@ -1,0 +1,97 @@
+<!-- Shell.html — shared look and menu for every page (Settings.gs puts it at the top of each page). -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Thai:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #F5F5F3; --sheet: #FFFFFF; --tint: #F7F7F5; --hair: #EFEFEC;
+    --ink: #141518; --ink-2: #4A4E57; --ink-3: #8B9099;
+    --rule: #E6E6E2; --rule-2: #D6D6D1;
+    --accent: #3358E0; --accent-ink: #2442B8; --accent-wash: #EBEFFD;
+    --ok: #1F8A5B; --ok-wash: #E4F3EB; --in: var(--ok); --in-wash: var(--ok-wash);
+    --warn: #B7791F; --bad: #C0392B; --bad-wash: #FBEAE7; --over: var(--bad); --over-wash: var(--bad-wash);
+    --bar-bg: rgba(245, 245, 243, .86);
+    --sans: "IBM Plex Sans", "IBM Plex Sans Thai", system-ui, -apple-system, sans-serif;
+    --serif: var(--sans);
+    --mono: "IBM Plex Mono", ui-monospace, monospace;
+    --r: 14px;
+    --site-h: 0px;
+    --tabbar: calc(58px + env(safe-area-inset-bottom));
+  }
+  @media (min-width: 761px) { :root { --site-h: 56px; --tabbar: 0px; } }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  /* Each page scrolls inside #app: on phones Google's frame grows to the page's height, which hid fixed bars. */
+  html, body { height: 100%; overflow: hidden; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
+  #app { position: fixed; top: var(--site-h); bottom: var(--tabbar); left: 0; right: 0; overflow-y: auto;
+    -webkit-overflow-scrolling: touch; overscroll-behavior: contain; scroll-behavior: smooth; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  ::selection { background: #D6DEFB; }
+  /* Form fields never push past their column (iPhone date and time fields have a wide built-in minimum). */
+  input, select, textarea { min-width: 0; max-width: 100%; }
+  input[type="date"], input[type="time"] { -webkit-appearance: none; appearance: none; display: block; width: 100%; text-align: left; }
+  input::-webkit-date-and-time-value { text-align: left; margin: 0; }
+  input[type="date"]:invalid, input[type="time"]:invalid { color: var(--ink-3); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* Every page's own sticky header: title row, then tabs or search. Same width everywhere. */
+  .wrap { max-width: 1080px; margin: 0 auto; padding-left: 32px; padding-right: 32px; }
+  .top { position: sticky; top: 0; z-index: 10; background: var(--bar-bg); backdrop-filter: saturate(1.4) blur(12px); -webkit-backdrop-filter: saturate(1.4) blur(12px); border-bottom: 1px solid var(--rule); }
+  .top .in { max-width: 1080px; margin: 0 auto; padding: 16px 32px 0; }
+  .top .in.solo { padding-bottom: 14px; }
+  .row1 { display: flex; align-items: center; gap: 12px; min-height: 34px; }
+  .row1 .side { margin-left: auto; color: var(--ink-3); font-size: 13px; white-space: nowrap; }
+  .pt { font-size: 22px; font-weight: 600; letter-spacing: -.02em; white-space: nowrap; margin: 0; line-height: 1.2; }
+  .tabs { display: flex; gap: 24px; margin-top: 8px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; touch-action: pan-x; overscroll-behavior: contain; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tabs a, .tabs button { border: 0; background: none; padding: 8px 0 11px; color: var(--ink-3); font-size: 14px; font-weight: 500; text-decoration: none;
+    white-space: nowrap; border-bottom: 2px solid transparent; cursor: pointer; transition: color .15s; flex: none; }
+  .tabs a:hover, .tabs button:hover { color: var(--ink-2); }
+  .tabs .on, .tabs .on:hover { color: var(--ink); border-color: var(--ink); }
+  @media (max-width: 760px) {
+    .wrap { padding-left: 16px; padding-right: 16px; }
+    .top .in { padding: 12px 16px 0; }
+    .top .in.solo { padding-bottom: 12px; }
+    .pt { font-size: 20px; }
+    .tabs { gap: 20px; }
+  }
+
+  /* Desktop: a thin bar across the top. */
+  .site { position: fixed; top: 0; left: 0; right: 0; height: var(--site-h); z-index: 25; background: var(--ink); color: #fff; display: none; }
+  .site .in { max-width: 1180px; height: 100%; margin: 0 auto; padding: 0 32px; display: flex; align-items: center; gap: 28px; }
+  .brand { display: flex; align-items: center; gap: 9px; font-weight: 600; font-size: 15px; white-space: nowrap; }
+  .brand i { width: 22px; height: 22px; border-radius: 6px; background: #fff; display: grid; place-items: center; }
+  .site nav { display: flex; gap: 4px; height: 100%; }
+  .site nav a { display: flex; align-items: center; gap: 8px; padding: 0 12px; color: #A7ABB3; text-decoration: none; font-size: 14px; font-weight: 500; position: relative; }
+  .site nav a:hover { color: #fff; }
+  .site nav a.on { color: #fff; }
+  .site nav a.on::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 2px; background: #fff; border-radius: 2px 2px 0 0; }
+  .site nav svg { width: 16px; height: 16px; }
+  @media (min-width: 761px) { .site { display: block; } }
+
+  /* Phones: a tab bar at the bottom, like an app. */
+  .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; height: var(--tabbar); padding-bottom: env(safe-area-inset-bottom);
+    background: rgba(255, 255, 255, .94); backdrop-filter: blur(12px); border-top: 1px solid var(--rule); display: flex; }
+  .tabbar a { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--ink-3);
+    text-decoration: none; font-size: 11px; font-weight: 500; -webkit-tap-highlight-color: transparent; }
+  .tabbar a.on { color: var(--ink); }
+  .tabbar svg { width: 22px; height: 22px; }
+  @media (min-width: 761px) { .tabbar { display: none; } }
+</style>
+
+<? const icons = {
+  budget: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>',
+  files: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg>',
+  settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>',
+}; ?>
+<header class="site"><div class="in">
+  <div class="brand"><i><svg width="12" height="12" viewBox="0 0 16 16"><path d="M3 4.5h10M3 8h7M3 11.5h4" stroke="#141518" stroke-width="2" stroke-linecap="round"/></svg></i><?= name ?></div>
+  <nav>
+    <? links.forEach(l => { ?><a href="<?= l.url ?>" class="<?= l.id === page ? 'on' : '' ?>"><?!= icons[l.id] ?><?= l.label ?></a><? }) ?>
+  </nav>
+</div></header>
+<nav class="tabbar">
+  <? links.forEach(l => { ?><a href="<?= l.url ?>" class="<?= l.id === page ? 'on' : '' ?>"><?!= icons[l.id] ?><?= l.label ?></a><? }) ?>
+</nav>

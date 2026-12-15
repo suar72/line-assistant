@@ -90,6 +90,16 @@ Run these from the editor and read the log:
 
 `Settings.gs` and `SettingsPage.html` add a phone-friendly page for editing calendars, places, rules and keys without touching code. They are an add-on: no other file needs changing, and deleting the two files puts the bot back to `Config.gs`.
 
+Two more pages plug into the same add-on, and all three share one look and menu from `Shell.html` (a top bar on computers, a tab bar on phones):
+
+| Files | Page | Open it by sending |
+|---|---|---|
+| `BudgetData.gs` + `BudgetPage.html` | Budget dashboard: pace, categories, trends, and editing entries and category budgets | `dashboard` |
+| `FilesData.gs` + `FilesPage.html` | Every saved file: search, ask, rename, re-tag, delete and restore | `files page` |
+| `Settings.gs` + `SettingsPage.html` | Settings | `settings` |
+
+Only you get the links. Tapping a saved-money card in LINE opens the dashboard, and file cards gain an "All files" link, while "Open" still goes straight to the file in Google Drive. Leave out a pair of files and its page and links simply don't appear. After adding or changing any of these files, save, then deploy a new version (Deploy → Manage deployments → edit → New version).
+
 1. Add both files to the project, save, then Deploy → Manage deployments → ✏️ → New version.
 2. Send `settings` (or `ตั้งค่า`) to the bot in LINE and tap **Open settings**. Or run `settingsLink()` in the editor and open the link it logs. Keep the link private; it carries a secret key.
 

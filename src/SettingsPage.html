@@ -453,8 +453,13 @@ function drawPreview() {
 }
 
 // ---------- events ----------
+let wired = null;
 function wire() {
   const app = $('#app');
+  // #app outlives every redraw, so drop the last round of listeners first. Otherwise one tap runs its action twice.
+  if (wired) wired.abort();
+  wired = new AbortController();
+  const once = { signal: wired.signal };
   const aiKey = () => ({ openai: 'OPENAI_API_KEY', claude: 'ANTHROPIC_API_KEY', gemini: 'GEMINI_API_KEY' }[$('#pl-AI_PROVIDER').value]);
   const syncAiKey = () => { const k = aiKey(); $('#ai-key').placeholder = S.secrets[k] ? S.secrets[k] + ' saved · paste to replace' : 'API key'; $('#ai-key').value = $('#sec-' + k).value; };
   syncAiKey();
@@ -475,8 +480,8 @@ function wire() {
       S.estimates[t.dataset.pair] = t.value;
     }
     markDirty();
-  });
-  app.addEventListener('change', e => { if (e.target.matches('select, input[type=checkbox]')) markDirty(); });
+  }, once);
+  app.addEventListener('change', e => { if (e.target.matches('select, input[type=checkbox]')) markDirty(); }, once);
   app.querySelectorAll('.cal summary input, .cal summary .swatch').forEach(el => el.addEventListener('click', e => e.stopPropagation()));
   app.querySelectorAll('.cal summary input[type=text]').forEach(el => el.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') e.stopPropagation(); }));
 
@@ -496,7 +501,7 @@ function wire() {
       out.textContent = r.name ? `${r.name} · ${r.text}` : r.text;
       markDirty();
     }).catch(err => { out.className = 'result bad'; out.textContent = err; });
-  });
+  }, once);
 
   app.addEventListener('click', async e => {
     const b = e.target.closest('button');
@@ -537,7 +542,7 @@ function wire() {
       await call('settingsAction', 'resetAll');
       location.reload();
     }
-  });
+  }, once);
 }
 
 async function refreshStatus() {
@@ -545,7 +550,7 @@ async function refreshStatus() {
     const fresh = await call('settingsLoad');
     fresh.status.webhook = fresh.status.webhook || S.status.webhook;
     if (dirty) { S.status = fresh.status; S.budgetUrl = fresh.budgetUrl; return; }
-    const y = $('#app').scrollTop; S = fresh; render(); $('#app').scrollTop = y;
+    const y = $('#app').scrollTop; S = fresh; render(); spy(); $('#app').scrollTop = y;
   } catch (e) { /* the button already showed the result */ }
 }
 

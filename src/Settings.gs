@@ -513,11 +513,11 @@ function settingsAction(key, action, arg) {
         return { ok: Boolean(test.success), text: test.success ? 'Saved in LINE and tested: LINE reached the bot.' : `Saved, but LINE's test failed: ${test.reason || test.detail || 'no reason given'}.` };
       }
       case 'setupBudget': {
-        setupBudget();
+        stgOneAtATime_(setupBudget);
         return { ok: true, text: 'Budget sheet is ready.' };
       }
       case 'setupTriggers': {
-        setupTriggers();
+        stgOneAtATime_(setupTriggers); // two at once would each add a full set of jobs
         return { ok: true, text: `Morning card at ${props.getProperty('DAILY_SUMMARY_HOUR') || 6}:00, weather hourly, reminders every 5 minutes.` };
       }
       case 'sendToday': {
@@ -549,6 +549,13 @@ function settingsAction(key, action, arg) {
   } catch (err) {
     return { ok: false, text: String(err.message || err).slice(0, 300) };
   }
+}
+
+/** Setup steps wait for each other. The user lock is separate from the script lock the bot uses for its own data. */
+function stgOneAtATime_(fn) {
+  const lock = LockService.getUserLock();
+  lock.waitLock(30000);
+  try { return fn(); } finally { lock.releaseLock(); }
 }
 
 /** LINE API calls for the page only (the bot has its own lineApi_ for messages; this one is separate on purpose). */

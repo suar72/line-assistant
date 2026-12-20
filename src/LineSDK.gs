@@ -46,9 +46,9 @@ function doPost(e) {
       if (isDuplicateEvent_(event)) return;
       event._batchFiles = batchFiles;
       // Apps Script can't read the X-Line-Signature header, so allow-list the owner instead.
-      // First setup: with no owner yet, log the sender's ID so you can copy it into LINE_OWNER_USER_ID.
-      if (!owner) console.log('LINE user ID (put this in LINE_OWNER_USER_ID):', event.source?.userId);
-      if (owner && event.source?.userId !== owner) {
+      // First setup: with no owner yet, only tell the sender their ID. Nobody gets calendar or budget answers until it's saved.
+      if (!owner) return replyWithUserId_(event);
+      if (event.source?.userId !== owner) {
         console.warn('Ignored event from unknown user:', event.source?.userId);
         return;
       }
@@ -68,6 +68,17 @@ function doPost(e) {
     console.error('doPost failed:', err.stack || err);
   }
   return ContentService.createTextOutput('OK');
+}
+
+/** Setup help while LINE_OWNER_USER_ID is empty: the ID goes in its own message so it's easy to copy. */
+function replyWithUserId_(event) {
+  const id = event.source?.userId;
+  if (!id || event.source.type !== 'user' || !['message', 'follow'].includes(event.type)) return;
+  console.log('LINE user ID (put this in LINE_OWNER_USER_ID):', id);
+  lineApi_('/v2/bot/message/reply', { replyToken: event.replyToken, messages: [
+    { type: 'text', text: 'Almost ready. This is your LINE user ID. Copy the next message and save it as LINE_OWNER_USER_ID (Apps Script → Project Settings → Script Properties), or as "Your LINE user ID" on the settings page. After that I answer only you.' },
+    { type: 'text', text: id },
+  ] });
 }
 
 function handleEvent(event) {

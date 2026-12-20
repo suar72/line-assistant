@@ -70,9 +70,10 @@ The bot creates `BUDGET_SHEET_ID`, `FILES_FOLDER_ID`, `FILES_SHEET_ID` and a few
 3. In the editor, run `setupTriggers` once (daily push, weather refresh, reminders). Run `setupBudget` once to create the budget sheet.
 
 ### 5. Lock it to you
-1. Add the bot as a friend in LINE and send it any message.
-2. In Apps Script, **Executions** → open the latest `doPost` run. Your user ID (starts with `U`) is in the log.
-3. Put it in the `LINE_OWNER_USER_ID` script property. From now on the bot answers only you.
+1. Add the bot as a friend in LINE and send it any message. Until an owner is saved, it does nothing but reply with your user ID (starts with `U`, 33 characters).
+2. Put it in the `LINE_OWNER_USER_ID` script property. From now on the bot answers only you.
+
+You can also copy the ID from the [LINE Developers Console](https://developers.line.biz/console/): your channel → **Basic settings** → **Your user ID**. Use this bot's own channel, since the ID differs between providers.
 
 ### Updating the code later
 Paste the changed files, save, then **Deploy → Manage deployments → ✏️ → Version: New version → Deploy**. The webhook URL stays the same. If a change needs a new permission, run `setupTriggers` once to authorize it.
